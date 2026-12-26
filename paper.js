@@ -1,0 +1,62 @@
+/* Бумага для фото: фоны, окошки и надписи. Всё в миллиметрах, холст уже отмасштабирован */
+"use strict";
+const FONTS={"Great Vibes":"Росчерк","Marck Script":"От руки","Caveat":"Заметка","Lobster":"Ретро","Dela Gothic One":"Толстый","Inter":"Прямой"};
+const WINS=[["rect","Прямое"],["round","Мягкое"],["plaque","Фигурное"],["wave","Волна"],["oval","Овал"],["heart","Сердце"]];
+const Paper=(()=>{
+  const rnd=s=>()=>(s=s*16807%2147483647)/2147483647,rect=(x,c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)},disc=(x,a,b,r)=>{x.beginPath();x.arc(a,b,r,0,7);x.fill()};
+  const dots=(x,W,H,a,b,step,r)=>{rect(x,a,0,0,W,H);x.fillStyle=b;let n=0;for(let j=step*.35;j<H+step;j+=step/2,n++)for(let i=n%2?0:step/2;i<W+step;i+=step)disc(x,i,j,r)};
+  const bars=(x,W,H,a,b,w,g)=>{rect(x,a,0,0,W,H);x.fillStyle=b;const n=Math.floor(W/(w+g)),s=(W-n*(w+g)+g)/2;for(let i=-1;i<=n;i++)x.fillRect(s+i*(w+g),0,w,H)};
+  const star=(x,a,b,r,t)=>{x.beginPath();for(let i=0;i<10;i++){const q=i%2?r*.42:r,o=t+i*Math.PI/5;x.lineTo(a+q*Math.sin(o),b-q*Math.cos(o))}x.fill()};
+  const heartPts=(n=90)=>Array.from({length:n},(_,i)=>{const t=i/n*2*Math.PI;return[Math.sin(t)**3,-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)+2.55)/14.5]});
+  const HP=heartPts(),heart=(x,a,b,r,up=1)=>{x.beginPath();HP.forEach(p=>x.lineTo(a+p[0]*r,b+p[1]*r*up));x.fill()};
+  const flake=(x,a,b,r,t)=>{x.save();x.translate(a,b);x.rotate(t);x.lineWidth=r*.09;x.lineCap="round";for(let i=0;i<6;i++){x.rotate(Math.PI/3);x.beginPath();x.moveTo(0,0);x.lineTo(0,-r);for(const[q,l]of[[.42,.26],[.68,.24]]){x.moveTo(-r*l,-r*(q+l*.8));x.lineTo(0,-r*q);x.lineTo(r*l,-r*(q+l*.8))}x.stroke()}x.fillStyle=x.strokeStyle;disc(x,0,0,r*.13);x.restore()};
+  /* раскидать фигуры без наложений */
+  const spread=(W,H,n,gap,seed)=>{const R=rnd(seed),o=[];for(let i=0;i<n*40&&o.length<n;i++){const p=[R()*W,R()*H,R()];if(o.every(q=>Math.hypot(q[0]-p[0],q[1]-p[1])>gap))o.push(p)}return o};
+  /* t: цвет текста, f: шрифт, p: подложка, w: окошко, e: кант [вид, цвет, цвет линии] */
+  const BG={
+    none:{n:"Чистая",t:"#1a0f0c",f:"Marck Script",p:"",w:"rect"},
+    pea:{n:"Горошек",t:"#17120f",f:"Great Vibes",p:"plate",pc:"#f7f3e6",w:"rect",e:["line","#17120f"],s:"С днём рождения",d:(x,W,H)=>dots(x,W,H,"#f7f3e6","#17120f",7.6,.95)},
+    choco:{n:"Шоколад",t:"#3a1d16",f:"Great Vibes",p:"lace",pc:"#fbf6ea",w:"rect",s:"Аня и Тимур",d:(x,W,H)=>dots(x,W,H,"#3d2019","#f4bcc4",6.4,.75)},
+    lemon:{n:"Лимонный горох",t:"#f7ecab",f:"Lobster",p:"plate",pc:"#2b1a15",w:"rect",s:"Лучший вечер",d:(x,W,H)=>{dots(x,W,H,"#2b1a15","#f3e79c",12,1.7);x.fillStyle="#f7ecab";for(const y of[0,H]){for(let i=0;i<=W+2;i+=2.9)disc(x,i,y,2.1)}x.fillStyle="#2b1a15";for(const y of[1.1,H-1.1])for(let i=0;i<=W+2;i+=2.9)disc(x,i,y,.42)}},
+    sky:{n:"Небо и какао",t:"#4a2a22",f:"Inter",p:"plate",pc:"#d5e8f8",w:"plaque",s:"МНЕ СЕГОДНЯ 25",d:(x,W,H)=>bars(x,W,H,"#d5e8f8","#4e2e25",5,5)},
+    circus:{n:"Карамель",t:"#fbf5e8",f:"Great Vibes",p:"plate",pc:"#97121a",w:"round",e:["line","#5e0a10"],s:"С Новым годом",d:(x,W,H)=>bars(x,W,H,"#fbf5e8","#a3141c",4.2,4.2)},
+    snow:{n:"Снег",t:"#fdf3ec",f:"Great Vibes",p:"plate",pc:"#73100f",w:"round",s:"С Новым годом",d:(x,W,H)=>{rect(x,"#73100f",0,0,W,H);x.strokeStyle="#fbe9e0";spread(W,H,Math.round(W*H/170),11,77).forEach(p=>flake(x,p[0],p[1],2+p[2]*4,p[2]*3))}},
+    pine:{n:"Ёлка",t:"#fbf8ea",f:"Lobster",p:"plate",pc:"#5f7a3f",w:"round",e:["line","#4b2a20"],s:"Тёплой зимы",d:(x,W,H)=>{rect(x,"#7d9857",0,0,W,H);for(let i=.6,n=0;i<W;i+=1.15,n++)rect(x,n%3===0?"#dfe6bd":n%3===1?"#64813f":"#93ad6c",i,0,n%3?.55:.32,H)}},
+    stars:{n:"Звёзды",t:"#fff6ec",f:"Marck Script",p:"plate",pc:"#8d0b12",w:"rect",s:"Наша банда",d:(x,W,H)=>{rect(x,"#8d0b12",0,0,W,H);x.fillStyle="#fff6ec";spread(W,H,Math.round(W*H/95),7.5,21).forEach(p=>star(x,p[0],p[1],1.6+p[2]*1.7,p[2]*2-1))}},
+    film:{n:"Плёнка",t:"#f0b451",f:"Inter",p:"",w:"rect",s:"КАДР НА ПАМЯТЬ",d:(x,W,H,S)=>{rect(x,"#0b0a0a",0,0,W,H);x.fillStyle="#f0b451";x.font="2px Inter,sans-serif";x.textAlign="center";x.textBaseline="middle";S.forEach((s,i)=>{const m=s.x/2;for(const q of[0,1]){x.save();x.translate(q?W-m:m,s.y+s.h/2);x.rotate(q?Math.PI/2:-Math.PI/2);x.fillText(`${i+1+(q?20:0)}`,-5,0);x.fillText(`${i+1}A`,6,0);x.beginPath();x.moveTo(-1,-.8);x.lineTo(1.2,0);x.lineTo(-1,.8);x.fill();x.restore()}})}},
+    card:{n:"Карта",t:"#a3141c",f:"Marck Script",p:"",w:"round",s:"Как же нам повезло",mx:1.35,d:(x,W,H,S,T)=>{rect(x,"#f4ecd6",0,0,W,H);x.strokeStyle="rgba(120,80,50,.35)";x.lineWidth=.25;x.strokeRect(1.8,1.8,W-3.6,H-3.6);x.fillStyle="#a3141c";const c=(T||"Т").trim()[0]?.toUpperCase()||"Т",u=Math.min(W,H)/100;for(const q of[0,1]){x.save();if(q){x.translate(W,H);x.rotate(Math.PI)}x.font=`${7.4*Math.max(.55,u)}px Oswald,Inter,sans-serif`;x.textAlign="center";x.textBaseline="middle";const a=Math.max(2.9,5.8*u);x.fillText(c,a,Math.max(5,8*u));heart(x,a,Math.max(9.6,14.6*u),Math.max(1.35,2.5*u));x.restore()}}},
+    heart:{n:"Валентинка",t:"#9b1019",f:"Marck Script",p:"",w:"heart",e:["lace","#fffaf6","#9b1019"],s:"Люблю тебя",d:(x,W,H)=>rect(x,"#fbdfe0",0,0,W,H)},
+    wine:{n:"Вино",t:"#fdf1ea",f:"Inter",p:"",w:"oval",s:"ты всегда в моём сердце",d:(x,W,H)=>rect(x,"#8a0f22",0,0,W,H)},
+    check:{n:"Розовая клетка",t:"#8a0f22",f:"Caveat",p:"plate",pc:"#fff7f5",w:"wave",e:["band","#fff7f5","#d1495f"],s:"Лето, которое мы запомним",d:(x,W,H)=>{rect(x,"#fff1f1",0,0,W,H);x.fillStyle="rgba(240,130,155,.42)";for(let i=0;i<W;i+=9)x.fillRect(i,0,4.5,H);for(let i=0;i<H;i+=9)x.fillRect(0,i,W,4.5)}},
+    melon:{n:"Арбуз",t:"#fbeef2",f:"Lobster",p:"plate",pc:"#1d6b3c",w:"rect",s:"Лучшие подруги",d:(x,W,H)=>bars(x,W,H,"#f7a9cf","#1d6b3c",4.4,4.4)},
+    gum:{n:"Жвачка",t:"#2257a6",f:"Caveat",p:"",w:"wave",e:["line","#2257a6"],s:"Мы такие милые",d:(x,W,H)=>rect(x,"#fcb3ca",0,0,W,H)},
+    love:{n:"Красные сердца",t:"#fff3ec",f:"Marck Script",p:"",w:"heart",s:"Попались в кадр",d:(x,W,H)=>rect(x,"#b5141b",0,0,W,H)},
+    sun:{n:"Солнце",t:"#c22f5d",f:"Lobster",p:"",w:"wave",e:["band","#fff8d8","#e8578a"],s:"Самый тёплый день",d:(x,W,H)=>{rect(x,"#ffd92e",0,0,W,H);x.strokeStyle="rgba(240,150,20,.75)";x.lineWidth=.35;const R=rnd(9);for(let i=3;i<W;i+=6.5){x.beginPath();x.moveTo(i+R(),0);x.quadraticCurveTo(i+R()*2-1,H/2,i+R(),H);x.stroke()}for(let i=3;i<H;i+=6.5){x.beginPath();x.moveTo(0,i+R());x.quadraticCurveTo(W/2,i+R()*2-1,W,i+R());x.stroke()}}},
+    words:{n:"Ваша надпись",t:"#9b1019",f:"Marck Script",p:"plate",pc:"#f5efdf",w:"rect",e:["band","#fbf8f0","#cfc2a8"],s:"люблю тебя",d:(x,W,H,S,T,F)=>{rect(x,"#f5efdf",0,0,W,H);x.fillStyle="#a3222a";x.font=`4.6px "${F}",cursive`;x.textBaseline="middle";x.textAlign="left";const s=(T||"люблю тебя").split("\n")[0]||"люблю тебя",w=x.measureText(s).width+4;for(let j=3,n=0;j<H+4;j+=7,n++)for(let i=-(n*.37%1)*w;i<W;i+=w)x.fillText(s,i,j)}}};
+  for(const[k,P]of Object.entries(PATS))if(!PATS[k].d)BG["p_"+k]={n:P.n,t:P.c[1]===P.c[1]&&parseInt(P.c[0].slice(1,3),16)<90?P.c[0]:"#1a0f0c",f:"Lobster",p:"plate",pc:parseInt(P.c[0].slice(1,3),16)<90?P.c[1]:P.c[0],w:"round",s:"Привет из будки",pat:k};
+  const tiles={};function tile(k,cb){if(!tiles[k]){tiles[k]=1;Pattern.canvas(k,PATS[k].c[0],PATS[k].c[1],900).then(c=>{const f=document.createElement("canvas"),y=f.getContext("2d");if(PATS[k].p)tiles[k]={c,m:PATS[k].mm};else{f.width=c.width*2;f.height=c.height*2;for(const[a,b]of[[0,0],[1,0],[0,1],[1,1]]){y.setTransform(a?-1:1,0,0,b?-1:1,a?f.width:0,b?f.height:0);y.drawImage(c,0,0)}tiles[k]={c:f,m:PATS[k].mm*2}}cb&&cb()}).catch(()=>{delete tiles[k]})}return tiles[k].c?tiles[k]:null}
+  function back(x,k,W,H,S,T,F,cb){const B=BG[k];x.save();if(B.pat){rect(x,PATS[B.pat].c[0],0,0,W,H);const t=tile(B.pat,cb);if(t){const h=t.m*t.c.height/t.c.width;for(let i=0;i<W;i+=t.m)for(let j=0;j<H;j+=h)x.drawImage(t.c,i,j,t.m+.05,h+.05)}}else if(B.d)B.d(x,W,H,S,T,F||B.f);x.restore()}
+  /* контур окошка точками */
+  /* фигурные контуры ужимаем ровно в место под фото, чтобы фото их закрывало */
+  function pts(kind,s){const o=pts0(kind,s);if(kind!=="heart"&&kind!=="plaque")return o;const X=o.map(p=>p[0]),Y=o.map(p=>p[1]),a=Math.min(...X),b=Math.max(...X),c=Math.min(...Y),d=Math.max(...Y),k=Math.min(1,s.w/(b-a),s.h/(d-c)),h=kind==="plaque"?1:0,kx=h?s.w/(b-a):k,ky=h?s.h/(d-c):k;return o.map(p=>[s.x+s.w/2+(p[0]-(a+b)/2)*kx,s.y+s.h/2+(p[1]-(c+d)/2)*ky])}
+  function pts0(kind,s){const{x,y,w,h}=s,o=[],arc=(cx,cy,r,a,b,n=14)=>{for(let i=0;i<=n;i++){const t=a+(b-a)*i/n;o.push([cx+r*Math.cos(t),cy+r*Math.sin(t)])}},P=Math.PI,m=Math.min(w,h);
+    if(kind==="oval"){for(let i=0;i<160;i++){const t=i/160*2*P;o.push([x+w/2+w/2*Math.cos(t),y+h/2+h/2*Math.sin(t)])}return o}
+    if(kind==="heart"){const hh=Math.min(h,w*1.08),ww=Math.min(w,h*1.35);heartPts(200).forEach(p=>o.push([x+w/2+p[0]*ww/2,y+h/2+(p[1]-.06)*hh/2]));return o}
+    if(kind==="plaque"){const r=m*.13,q=m*.05;for(const[cx,cy,a]of[[x,y,0],[x+w,y,1],[x+w,y+h,2],[x,y+h,3]]){const n=[];for(let i=0;i<=14;i++){const t=P/2*(1-i/14);n.push([r*Math.cos(t),r*Math.sin(t)])}const R=[[1,1],[-1,1],[-1,-1],[1,-1]][a],L=a%2?n.reverse():n;L.forEach(p=>o.push([cx+R[0]*p[0],cy+R[1]*p[1]]));if(a===0||a===2){const d=a?-1:1,c=x+w/2,yy=a?y+h:y;for(let i=0;i<=20;i++){const t=P*i/20;o.push([c-d*w*.2*Math.cos(t),yy+d*(q-q*2*Math.sin(t))+(-d*q)])}}}return o}
+    const r=kind==="rect"?.01:kind==="round"?m*.09:m*.16;arc(x+w-r,y+r,r,-P/2,0);arc(x+w-r,y+h-r,r,0,P/2);arc(x+r,y+h-r,r,P/2,P);arc(x+r,y+r,r,P,P*1.5);
+    if(kind==="wave"){const L=[],n=o.length;for(let i=0;i<n;i++){const a=o[i],b=o[(i+1)%n],d=Math.hypot(b[0]-a[0],b[1]-a[1]),c=Math.max(1,Math.round(d/.5));for(let j=0;j<c;j++)L.push([a[0]+(b[0]-a[0])*j/c,a[1]+(b[1]-a[1])*j/c])}const N=L.length,q=Math.round(N*.5/(m*.17)),A=m*.018;return L.map((p,i)=>{const a=L[(i+N-2)%N],b=L[(i+2)%N],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,s=A*Math.sin(i/N*q*2*P)-A;return[p[0]+dy/l*s,p[1]-dx/l*s]})}return o}
+  const path=(x,p)=>{x.beginPath();p.forEach(q=>x.lineTo(q[0],q[1]));x.closePath()};
+  function edge(x,e,p,s){if(!e)return;const m=Math.min(s.w,s.h);if(e[0]==="line"){path(x,p);x.strokeStyle=e[1];x.lineWidth=.5;x.stroke()}
+    if(e[0]==="band"){path(x,p);x.lineJoin="round";x.strokeStyle=e[2];x.lineWidth=m*.075+.7;x.stroke();x.strokeStyle=e[1];x.lineWidth=m*.075;x.stroke()}
+    if(e[0]==="lace"){/* фестоны: круги вдоль контура, сначала цвет линии, потом заливка */let L=0;const D=p.map((a,i)=>{const b=p[(i+1)%p.length],d=Math.hypot(a[0]-b[0],a[1]-b[1]);L+=d;return d}),n=Math.round(L/(m*.15)),C=[];let i=0,c=0;for(let j=0;j<n;j++){const t=L*(j+.5)/n;while(c+D[i]<t){c+=D[i];i++}const a=p[i],b=p[(i+1)%p.length],f=(t-c)/D[i];C.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f])}
+      const r=m*.088;x.fillStyle=e[2];C.forEach(q=>disc(x,q[0],q[1],r+.45));x.fillStyle=e[1];C.forEach(q=>disc(x,q[0],q[1],r));x.fillStyle=e[2];C.forEach(q=>disc(x,q[0],q[1],r*.0));path(x,p);x.strokeStyle=e[2];x.lineWidth=.9;x.stroke()}}
+  /* надпись: первая строка крупная, остальные вдвое меньше */
+  const mc=document.createElement("canvas").getContext("2d");
+  const fnt=(t,i,s)=>i?`${s*(t.f==="Great Vibes"?.46:.55)}px "${t.f==="Great Vibes"?"Inter":t.f}",sans-serif`:`${s}px "${t.f}",sans-serif`;
+  const lines=t=>(t.txt||" ").split("\n").slice(0,5).map((l,i)=>t.f==="Great Vibes"&&!i?l.replace(/ /g,"\u2002"):l);
+  function box(t){if(!("txt" in t))return[t.s,t.s];let w=0,h=0;lines(t).forEach((l,i)=>{mc.font=fnt(t,i,100);w=Math.max(w,mc.measureText(l||" ").width*t.s/100);h+=t.s*(i?.72:1.12)});return[w+t.s*.3,h]}
+  function text(x,t){const[w,h]=box(t),L=lines(t);if(!t.txt)return;
+    if(t.p==="plate"){const a=w/2+t.s*.35,b=h/2+t.s*.12;x.fillStyle=t.pc;x.beginPath();x.roundRect?x.roundRect(-a,-b,a*2,b*2,Math.min(b,t.s*.45)):x.rect(-a,-b,a*2,b*2);x.fill()}
+    if(t.p==="lace"){const a=w/2+t.s*.55,b=h/2+t.s*.55,n=Math.round(Math.PI*(a+b)/(t.s*.42)),r=t.s*.27;x.fillStyle=t.pc;const at=(k,j,g=0)=>[(a+g)*Math.cos(j/n*2*Math.PI),(b+g)*Math.sin(j/n*2*Math.PI)];for(let j=0;j<n;j++){const q=at(0,j);disc(x,q[0],q[1],r)}x.beginPath();x.ellipse(0,0,a,b,0,0,7);x.fill();x.fillStyle=t.c;x.globalAlpha=.55;for(let j=0;j<n;j++){const q=at(0,j,r*.15);disc(x,q[0],q[1],r*.34)}for(let j=0;j<n*2;j++){const q=at(0,j/2,-r*.95);disc(x,q[0],q[1],r*.13)}x.globalAlpha=1}
+    x.fillStyle=t.c;x.textAlign="center";x.textBaseline="middle";let y=-h/2;L.forEach((l,i)=>{const q=t.s*(i?.72:1.12);x.font=fnt(t,i,t.s);if("letterSpacing" in x)x.letterSpacing="0px";x.fillText(l,0,y+q*.52);y+=q})}
+  return{BG,back,pts,path,edge,box,text}})();
