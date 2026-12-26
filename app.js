@@ -154,11 +154,22 @@ const album=script(async(w)=>{const c=stage("album_open");say();c.style.perspect
 const STEPS=["Фото","Рамка","Заказ"];let ready3=false;
 async function studio(step){$("#pane").scrollTop=0;closeCam();S.step=step;document.body.classList.add("st");$("#scene").hidden=true;$("#studio").hidden=false;$("#film").innerHTML="";
   $("#tabs").innerHTML=STEPS.map((t,i)=>`<button role="tab" aria-selected="${i+1===step}" data-i="${i+1}">${t}</button>`).join("");$("#tabs").onclick=e=>{const b=e.target.closest("button");if(b)studio(+b.dataset.i)};
-  const three=step>1;$("#ed").hidden=three;$("#v3").hidden=!three;$("#view").classList.toggle("three",three);$("#pane").hidden=step===3;$("#order").hidden=step!==3;$("#next").textContent=step===3?"Заказать":"Дальше";$("#prev").textContent=step===1?"Переснять":"Назад";$("#save").hidden=step!==1;$("#omsg").textContent="";
+  const three=step>1;$("#ed").hidden=three;$("#v3").hidden=!three;$("#view").classList.toggle("three",three);$("#pane").hidden=step===3;$("#order").hidden=step!==3;$("#next").textContent=step===3?"Заказать":"Дальше";$("#next").disabled=false;$("#prev").textContent=step===1?"Переснять":"Назад";$("#save").hidden=step!==1;$("#omsg").textContent="";
   if(step===1){pane1();requestAnimationFrame(drawEd);await Promise.all(Object.keys(ST_NAME).map(async k=>{if(!stImg[k])try{stImg[k]=await img(`st/${k}.webp`)}catch(e){}}));if(S.step===1)drawEd()}
   else{S.sel=-1;if(!window.THREE){toast("3D-просмотр не загрузился, проверьте интернет");$("#v3").hidden=true;$("#ed").hidden=false;$("#view").classList.remove("three")}else{if(!ready3){Frame3D.init($("#v3"));ready3=true}build3()}if(step===2)pane2();else summary();Frame3D.zoom&&Frame3D.zoom(0);tip(step===2?"Рамку можно крутить и приближать":"")}}
 const tip=t=>{$("#tip").innerHTML=t?`<span>${t}</span>`:""};
-$("#next").onclick=()=>{if(S.step<3)return studio(S.step+1);const n=$("#o-name").value.trim(),t=$("#o-tel").value.replace(/\D/g,""),a=$("#o-adr").value.trim(),bad=!n?["#o-name","Напишите имя"]:t.length<9?["#o-tel","Проверьте телефон"]:!a?["#o-adr","Напишите город и адрес"]:null;if(bad){$("#omsg").textContent=bad[1];toast(bad[1]);$(bad[0]).focus();return}$("#omsg").textContent="Заказ пока не отправлен: приём заказов ещё не открыт.";$("#omsg").scrollIntoView({block:"nearest"})};
+$("#next").onclick=()=>{if(S.step<3)return studio(S.step+1);const n=$("#o-name").value.trim(),t=$("#o-tel").value.replace(/\D/g,""),a=$("#o-adr").value.trim(),bad=!n?["#o-name","Напишите имя"]:t.length<9?["#o-tel","Проверьте телефон"]:!a?["#o-adr","Напишите город и адрес"]:null;if(bad){$("#omsg").textContent=bad[1];toast(bad[1]);$(bad[0]).focus();return}send({name:n,phone:$("#o-tel").value.trim(),address:a,comment:$("#o-com").value.trim()})};
+/* заказ: картинка рамки и фото для печати 300 точек на дюйм уходят в закрытое хранилище */
+const API="https://fvkzlovyguouabrdlgpu.supabase.co/functions/v1/api/order",jpg=c=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error("blob")),"image/jpeg",.95));let sent="",sig="";
+async function frameShot(){await build3();const im=await img(Frame3D.snap(1000,1000,-.06,.24)),c=mk("canvas");c.width=c.height=1000;const x=c.getContext("2d");x.fillStyle="#ead9bd";x.fillRect(0,0,1000,1000);x.drawImage(im,0,0,1000,1000);return c}
+async function send(d){const b=$("#next"),m=$("#omsg"),f=S.frame,done=t=>{m.textContent=t;m.scrollIntoView({block:"nearest"})};b.disabled=true;done("Отправляем заказ…");
+  try{const{keepc,...fr}=f,data={...d,summary:$("#sum").textContent,spec:{format:S.f.key,size:size(),count:shotN(),grid:grid(),frame:fr,background:S.bg,colors:S.bc,scale:S.bz}},fd=new FormData(),now=JSON.stringify(data)+S.shots.length;
+    if(sig!==now||!sent){sig=now;sent=crypto.randomUUID()}fd.set("data",JSON.stringify({...data,key:sent}));
+    if(window.THREE)fd.set("frame",await jpg(await frameShot()),"frame.jpg");
+    const P=many(f)?trioCuts():f.special?[roundCut(0,CUT[f.special]||1)]:[render(Math.round(size()[0]*300/25.4))];for(let i=0;i<P.length;i++)fd.set("photo"+(i+1),await jpg(P[i]),`photo${i+1}.jpg`);
+    const r=await fetch(API,{method:"POST",body:fd}),j=await r.json().catch(()=>({}));if(!r.ok||!j.id)throw new Error(j.error||"");
+    sent="";done(`Заказ ${j.id} принят. Позвоним или напишем, чтобы подтвердить.`);b.textContent="Заказ принят";toast(`Заказ ${j.id} принят`);return
+  }catch(e){console.error(e);done(e.message&&/[а-я]/i.test(e.message)?e.message:"Заказ не ушёл. Проверьте интернет и нажмите ещё раз.");b.disabled=false}finally{if(S.step===3)build3()}}
 $("#order").onsubmit=e=>{e.preventDefault();$("#next").click()};
 $("#prev").onclick=()=>S.step>1?studio(S.step-1):start(S.f.key);
 /* сохранить снимок себе: размер для экрана и сторис, полный остаётся для печати */
