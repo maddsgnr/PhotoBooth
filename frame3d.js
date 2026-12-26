@@ -75,7 +75,7 @@ const Frame3D=(()=>{
   function draw(){const w=box.clientWidth,h=box.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;const t=Math.tan(12*Math.PI/180);dist=Math.max(bh*1.22/2/t,bw*1.24/2/t/cam.aspect)/zm;cam.position.set(0,0,dist);cam.updateProjectionMatrix();cam.lookAt(0,0,0);root.rotation.set(rx,ry,0);ren.render(scene,cam)}
   const add=(g,m,p=root)=>{const o=new THREE.Mesh(g,m);o.castShadow=o.receiveShadow=true;p.add(o);return o};
   /* f:{shape,color,pat,pcolor,special}, print: canvas, size:[мм,мм], hole: canvas для круглого выреза */
-  function build(f,print,size,round){cur=null;f={slots:[],...f,th:f.th||1,dp:f.dp||1};root.traverse(o=>{o.geometry&&o.geometry.dispose()});root.clear();root.position.set(0,0,0);root.scale.set(1,1,f.dp);texs.forEach(t=>t.dispose());texs=[];const N=960,photo=c=>{const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;texs.push(t);return new THREE.MeshBasicMaterial({map:t,toneMapped:false})};
+  function build(f,print,size,round){cur=null;f={slots:[],...f,th:f.th||1,dp:f.dp||1,n:round?round.length:0};last=f;root.traverse(o=>{o.geometry&&o.geometry.dispose()});root.clear();root.position.set(0,0,0);root.scale.set(1,1,f.dp);texs.forEach(t=>t.dispose());texs=[];const N=960,photo=c=>{const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;texs.push(t);return new THREE.MeshBasicMaterial({map:t,toneMapped:false})};
     if(f.special==="tomato"){tomato(f,photo(round[0]),0);bw=76+36*f.th;bh=bw+2;need=true;return}
     /* гроздь: три кольца касаются друг друга внахлёст на 2 мм, чтобы печатались одной деталью */
     /* томатов столько, сколько кадров. Столбик не выше 25 см, чтобы рамка ложилась на стол принтера целиком */
@@ -142,5 +142,20 @@ const Frame3D=(()=>{
       for(let j=0;j<m;j++)for(let k=0;k<e;k++){const b=j*(e+1)+k;I.push(b,b+1,b+e+1,b+1,b+e+2,b+e+1)}const G=new THREE.BufferGeometry();G.setAttribute("position",new THREE.Float32BufferAttribute(V,3));G.setIndex(I);G.computeVertexNormals();add(G,gm,g)});
     const nub=add(new THREE.SphereGeometry(1,24,16),gm,g);nub.position.set(...on(0,V0,.7));nub.scale.set(2.3*w,2.3*w,1.6*w);
     return g}
-  return{init,build,zoom,mesh,front(){rx=0;ry=0;need=true},snap(w,h,a,b){rx=a;ry=b;ren.setPixelRatio(1);draw();return ren.domElement.toDataURL("image/png")}}
+  /* сколько пластика и времени уйдёт на рамку. Снимаем карту высот сверху: рамка печатается лёжа, всё под поверхностью до стола считаем деталью.
+     Стенка 0,84 мм и по миллиметру сверху и снизу сплошные, внутри заполнение 15%. Скорость и расход на смену цвета прикинуты, их надо сверить со слайсером */
+  let RT=null,DM=null,last=null;const FILL=.15,WALL=.84,SKIN=2,DENS=1.24,GPH=24,PREP=.1,LAYER=.2,SWAP_H=1.3/60,SWAP_G=.4;
+  function measure(){const f=last;if(!ren||!f||(/bear|pig/.test(f.special)&&!(MESH[f.special]&&MESH[f.special].d)))return null;
+    const N=512,sz=Math.max(bw,bh)+16,Z=80;RT=RT||new THREE.WebGLRenderTarget(N,N);DM=DM||new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
+    const sc=new THREE.Scene(),c=new THREE.OrthographicCamera(-sz/2,sz/2,sz/2,-sz/2,0,Z),hid=[],r=root.rotation.clone(),par=root.parent,col=new THREE.Color(),al=ren.getClearAlpha();ren.getClearColor(col);c.position.z=Z;root.rotation.set(0,0,0);
+    root.traverse(o=>{if(o.isMesh&&o.material&&o.material.isMeshBasicMaterial){o.visible=false;hid.push(o)}});sc.add(root);sc.overrideMaterial=DM;const px=new Uint8Array(N*N*4);
+    try{ren.setRenderTarget(RT);ren.setClearColor(0xffffff,1);ren.clear();ren.render(sc,c);ren.readRenderTargetPixels(RT,0,0,N,N,px)}finally{ren.setRenderTarget(null);ren.setClearColor(col,al);hid.forEach(o=>o.visible=true);par.add(root);root.rotation.copy(r);need=true}
+    const H=new Float32Array(N*N),a=sz/N,k=255/256;for(let i=0;i<N*N;i++){const j=i*4,d=(px[j]/16777216+px[j+1]/65536+px[j+2]/256+px[j+3])/255*k;H[i]=d>.9995?0:Math.max(1,(1-d)*Z)/* тоньше миллиметра задник не печатаем */}
+    let solid=0,all=0,area=0;const at=(x,y)=>x<0||y<0||x>=N||y>=N?0:H[y*N+x];
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const h=H[y*N+x];if(h<.05)continue;area++;all+=h;const s=Math.min(h,SKIN),e=[at(x-1,y),at(x+1,y),at(x,y-1),at(x,y+1)].reduce((q,n)=>q+Math.max(0,h-n),0)*.785;/* сколько открытой боковой стенки у этой точки */solid+=Math.min(h,s+(h-s)*FILL+Math.min(1,e/h)*(h-s)*(1-FILL)*Math.min(1,WALL/a))}
+    let g=solid*a*a/1000*DENS;/* смены цвета: узор и надпись в трёх верхних слоях, хвостики томата по всей своей высоте */
+    const tm=/tomato|trio/.test(f.special),own=/star|petal/.test(f.special),top=!f.special||own,C=new Set([f.color]);if(top){if(f.pat&&f.pat!=="none")C.add(f.pcolor);if(f.orn)C.add(f.ornc);if(!own&&f.word&&f.word.trim())C.add(f.wordc);if(f.kant)C.add(f.kant);if(f.rim)C.add(f.rim)}
+    const kk=f.special==="trio"?(f.n===4&&!f.sq?.54:.72):1,sw=tm?Math.ceil((9*f.th+2)*kk*f.dp/LAYER):(C.size-1)*3;g+=sw*SWAP_G;
+    return{g:Math.round(g*10)/10,h:Math.round((PREP+g/GPH+sw*SWAP_H)*100)/100,swaps:sw,w:Math.round(bw),l:Math.round(bh),z:Math.round(H.reduce((m,v)=>Math.max(m,v),0)*10)/10}}
+  return{init,build,zoom,mesh,measure,front(){rx=0;ry=0;need=true},snap(w,h,a,b){rx=a;ry=b;ren.setPixelRatio(1);draw();return ren.domElement.toDataURL("image/png")}}
 })();

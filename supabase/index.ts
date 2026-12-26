@@ -19,10 +19,17 @@ async function link(id?: number) {
   return `${SITE}orders.html#k=${k}${id ? "&id=" + id : ""}`;
 }
 async function owner() { return must(await db.from("owner").select("*").eq("id", 1).maybeSingle()); }
+/* тарифы хозяйки: пластик за кг, час печати, наценка %, фото и упаковка по форматам. Наружу уходят только итоговые ставки, без наценки отдельно */
+type T = { kg: number; hour: number; markup: number; booth: number; polaroid: number; photo: number };
+const KEYS = ["kg", "hour", "markup", "booth", "polaroid", "photo"] as const;
+async function rates() {
+  const t = must(await db.from("settings").select("tariff").eq("id", 1).single())?.tariff as T | null; if (!t) return null;
+  const m = 1 + t.markup / 100; return { g: t.kg / 1000 * m, h: t.hour * m, base: { booth: t.booth, polaroid: t.polaroid, photo: t.photo } as Record<string, number> };
+}
 // deno-lint-ignore no-explicit-any
 async function notify(o: any) {
   const me = await owner(); if (!BOT || !me?.chat_id) return false;
-  const text = `Новый заказ ${o.id}\n${o.summary}\n\n${o.name}, ${o.phone}\n${o.address}${o.comment ? "\n" + o.comment : ""}`.slice(0, 1000);
+  const text = `Новый заказ ${o.id}\n${o.summary}${o.price ? "\nЦена на сайте: " + o.price.toLocaleString("ru-RU") + " сум" : ""}\n\n${o.name}, ${o.phone}\n${o.address}${o.comment ? "\n" + o.comment : ""}`.slice(0, 1000);
   const kb = { inline_keyboard: [[{ text: "Открыть заказ", url: await link(o.id) }]] };
   const pic = o.files.find((x: string) => x.endsWith("/frame.jpg"));
   const file = pic ? (await db.storage.from("orders").download(pic)).data : null;
@@ -36,6 +43,10 @@ async function order(req: Request) {
   const row = { name: s("name", 80), phone: s("phone", 30), address: s("address", 300), comment: s("comment", 500), summary: s("summary", 1000), client_key: s("key", 36) };
   if (!row.name || row.phone.replace(/\D/g, "").length < 9 || !row.address || !row.summary || !/^[0-9a-f-]{36}$/.test(row.client_key)) return out({ error: "Проверьте имя, телефон и адрес" }, 400);
   const spec = d.spec && typeof d.spec === "object" && JSON.stringify(d.spec).length < 8000 ? d.spec : {};
+  const n = (k: string, max: number) => { const v = Number(d.calc?.[k]); return v > 0 && v <= max ? v : 0; };
+  const calc = n("g", 2000) && n("h", 100) ? { g: n("g", 2000), h: n("h", 100), w: n("w", 1000), l: n("l", 1000), z: n("z", 200) } : null;
+  /* цену считаем заново здесь, присланной из браузера не верим */
+  const R = await rates(), base = R?.base[String(d.spec?.format)], price = R && calc && base != null ? Math.ceil((base + R.g * calc.g + R.h * calc.h) / 1000) * 1000 : null;
   const was = must(await db.from("orders").select("id").eq("client_key", row.client_key).maybeSingle()); if (was) return out({ id: was.id });
   const ip_hash = await sha("ip" + (req.headers.get("x-forwarded-for") || "").split(",")[0] + Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!.slice(-12)), hour = new Date(Date.now() - 36e5).toISOString();
   const a = await db.from("orders").select("id", { count: "exact", head: true }).eq("ip_hash", ip_hash).gt("created_at", hour), b = await db.from("orders").select("id", { count: "exact", head: true }).gt("created_at", hour);
@@ -48,7 +59,7 @@ async function order(req: Request) {
     const p = `${row.client_key}/${n}.jpg`; must(await db.storage.from("orders").upload(p, u, { contentType: "image/jpeg", upsert: true })); files.push(p);
   }
   if (!files.some((p) => p.includes("/photo"))) return out({ error: "Фото не дошло, попробуйте ещё раз" }, 400);
-  const o = must(await db.from("orders").insert({ ...row, spec, files, ip_hash }).select().single());
+  const o = must(await db.from("orders").insert({ ...row, spec, files, ip_hash, price, calc }).select().single());
   try { await notify(o); } catch (e) { console.error(String(e)); }
   return out({ id: o.id });
 }
@@ -82,10 +93,20 @@ Deno.serve(async (req) => {
       const me = await tg("getMe", {}); await tg("setWebhook", { url: Deno.env.get("SUPABASE_URL") + "/functions/v1/api/tg", secret_token: await sha("wh:" + BOT), allowed_updates: ["message"] });
       return out({ bot: me.username, owner: !!(await owner())?.chat_id });
     }
+    if (p === "prices") return out(await rates());
+    if (p === "tariffs") {
+      if (!await authed(req)) return out({ error: "Ссылка устарела" }, 401);
+      if (req.method === "POST") {
+        const b = await req.json(), t: Record<string, number> = {};
+        for (const k of KEYS) { const v = Number(b[k]); if (!Number.isFinite(v) || v < 0 || v > 1e8) return out({ error: "Проверь числа" }, 400); t[k] = v; }
+        must(await db.from("settings").update({ tariff: t }).eq("id", 1).select("id").single()); return out({ ok: true });
+      }
+      return out(must(await db.from("settings").select("tariff").eq("id", 1).single())?.tariff ?? null);
+    }
     if (p === "orders") {
       if (!await authed(req)) return out({ error: "Ссылка устарела" }, 401);
       if (req.method === "POST") { const { id, status } = await req.json(); must(await db.from("orders").update({ status }).eq("id", id).select("id").single()); return out({ ok: true }); }
-      const l = must(await db.from("orders").select("id,created_at,status,name,phone,address,comment,summary,spec,files").order("id", { ascending: false }).limit(200)) || [];
+      const l = must(await db.from("orders").select("id,created_at,status,name,phone,address,comment,summary,spec,files,price,calc").order("id", { ascending: false }).limit(200)) || [];
       const all = l.flatMap((o) => o.files), sg = all.length ? must(await db.storage.from("orders").createSignedUrls(all, 7200)) || [] : [], by = new Map(sg.map((x) => [x.path, x.signedUrl]));
       return out(l.map((o) => ({ ...o, files: o.files.map((x: string) => ({ n: x.split("/")[1], u: by.get(x) })) })));
     }
