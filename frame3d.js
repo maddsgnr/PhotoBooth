@@ -119,7 +119,7 @@ const Frame3D=(()=>{
     add(ext(G.out,[G.inn],8,1.4),[plastic(f.color,t),plastic(f.color)]);add(new THREE.PlaneGeometry(91,91),ph).position.z=1;
     /* снимок обрезан по форме рамки, наружу не выходит */const last=root.children[root.children.length-1];last.geometry.dispose();const g=new THREE.ShapeGeometry(shp(G.inn.map(q=>[q[0]*1.03,q[1]*1.03])));ph.map.repeat.set(1/93,1/93);ph.map.offset.set(.5,.5);last.geometry=g;
     const bk=add(new THREE.ShapeGeometry(shp(G.inn.map(q=>[q[0]*1.05,q[1]*1.05]))),plastic(f.color));bk.position.z=.3;bw=G.bw;bh=G.bh}
-  const SPECIAL={star:own,petal:own,bear:beast,pig:beast,frog};
+  const SPECIAL={star:own,petal:own,bear:beast,pig:beast};
   /* мишка и поросёнок: модели Мадины, окно раздвинуто до 88 мм. В файле int16 координаты и нормали, uint16 треугольники */
   const MESH={};function mesh(k){return MESH[k]||(MESH[k]=fetch(`img/${k}.bin`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>{const[n,m]=new Uint32Array(b,0,2);return MESH[k].d={p:new Int16Array(b,8,n*3),n:new Int16Array(b,8+n*6,n*3),i:new Uint16Array(b,8+n*12,m*3)}}).catch(()=>{delete MESH[k]}))}
   /* толще: всё, что снаружи плоской части, вместе с ушами отъезжает от центра */
@@ -128,9 +128,6 @@ const Frame3D=(()=>{
   function beast(f,[ph]){const D=MESH[f.special]&&MESH[f.special].d;bw=143+38*(f.th-1);bh=bw;if(!D){const me=f;cur=f;mesh(f.special).then(()=>{if(cur===me){SPECIAL[f.special](f,[ph]);need=true}});return}round9(ph,f.color,-2.5);
     const g=new THREE.BufferGeometry(),P=new Float32Array(D.p.length),N=new Float32Array(D.n.length);for(let i=0;i<P.length;i+=3){const k=grow(D.p[i]/200,D.p[i+1]/200,f.th);P[i]=D.p[i]/200*k;P[i+1]=D.p[i+1]/200*k-2.5;P[i+2]=D.p[i+2]/200;N[i]=D.n[i]/32000;N[i+1]=D.n[i+1]/32000;N[i+2]=D.n[i+2]/32000}
     g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setAttribute("normal",new THREE.BufferAttribute(N,3));g.setIndex(new THREE.BufferAttribute(D.i,1));add(g,gloss(f.color,.34));/* кольцо вокруг фото строим сами: край окна идеально круглый */const L=[[44,0],[44,14.3]];for(let i=1;i<=6;i++){const t=i/6*Math.PI/2;L.push([45.45-1.45*Math.cos(t),14.3+1.45*Math.sin(t)])}L.push([59*grow(59,0,f.th),15.75]);const q=add(new THREE.LatheGeometry(L.reverse().map(v=>new THREE.Vector2(...v)),160),(m=>(m.side=THREE.DoubleSide,m))(gloss(f.color,.34)));q.rotation.x=Math.PI/2;q.position.set(0,-2.5,0)}
-  /* лягушка: круг и два глаза, перемычки скруглены */
-  function frog(f,[ph]){const R=44+21.5*f.th,ex=R*.52,ey=R*.93,er=19,out=polar(t=>{const X=Math.sin(t),Y=Math.cos(t),c=[[0,0,R],[ex,ey,er],[-ex,ey,er]].map(([a,b,r])=>{const B=a*X+b*Y,D=B*B-(a*a+b*b-r*r);return D>0?Math.max(0,B+Math.sqrt(D)):0}),k=14;let m=0;for(const d of c)m+=Math.pow(d,k);return Math.pow(m,1/k)});
-    add(ext(out,[ovalP(0,0,44,44)],11,3.2),gloss(f.color,.34));round9(ph,f.color);for(const g of[-1,1]){const w=add(new THREE.SphereGeometry(12.5,40,28),gloss("#fbfaf7"));w.scale.z=.62;w.position.set(g*ex,ey+1,13.5);const b=add(new THREE.SphereGeometry(5.6,32,22),gloss("#17130f",.12));b.scale.z=.5;b.position.set(g*(ex-1.5),ey,20)}bw=2*R+8;bh=2*R+44;root.children.forEach(o=>o.position.y-=er*.55)}
   /* томат: глянцевое кольцо-бублик, сверху лежит звёздочка из чашелистиков. R0 радиус оси кольца, q радиус трубки */
   function tomato(f,pm,kind){const w=f.th,q=9*w,R0=37+q,g=new THREE.Group();root.add(g);
     const skin=new THREE.MeshPhysicalMaterial({color:lin(f.color).multiplyScalar(.78),roughness:.24,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:.62});add(new THREE.TorusGeometry(R0,q,72,240),skin,g).position.z=q;
