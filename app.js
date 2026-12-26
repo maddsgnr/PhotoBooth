@@ -13,7 +13,7 @@ const AT={screen:[16.58,35.65,66.84,28.7],btn:[40.1,76.08,19.8,11.14],open:[23.2
 
 const $=s=>document.querySelector(s),mk=(t,c,p)=>{const e=document.createElement(t);if(c)e.className=c;if(p)p.append(e);return e};
 const CALM=matchMedia("(prefers-reduced-motion:reduce)").matches;
-const S={f:null,shots:[],stickers:[],glitter:[],sel:-1,cur:0,filter:"none",paper:"#fff",land:false,frame:null,step:0,from:""};
+const S={f:null,shots:[],stickers:[],sel:-1,cur:0,filter:"none",paper:"#fff",land:false,frame:null,step:0,from:""};
 let run=0,stream=null,liveRaf=0,sound=true;const STOP=Symbol();
 const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),3200)};
 /* сценарий прерывается сам, если человек вышел */
@@ -53,20 +53,8 @@ function tint(x,X,Y,W,H,f){if(f==="none")return;const m=(op,c)=>{x.globalComposi
   x.globalCompositeOperation="source-over";
   if(f!=="flash"){const g=x.createRadialGradient(X+W/2,Y+H/2,Math.min(W,H)*.35,X+W/2,Y+H/2,Math.hypot(W,H)*.58);g.addColorStop(0,"rgba(20,8,0,0)");g.addColorStop(1,"rgba(20,8,0,.38)");x.fillStyle=g;x.fillRect(X,Y,W,H);x.globalCompositeOperation="overlay";x.fillStyle=x.createPattern(grain(),"repeat");x.fillRect(X,Y,W,H);x.globalCompositeOperation="source-over"}}
 const stImg={};
-/* блёстки: шестигранные чешуйки, каждая ловит свет по-своему. Лежат под стикерами и не выделяются */
-const GLITTER={silver:["Серебряные блёстки",["#6f757e","#a9b0ba","#dfe4ea","#ffffff"]],gold:["Золотые блёстки",["#8a5a10","#c98f22","#f3c653","#fff3bf"]],pink:["Розовые блёстки",["#b0326f","#ea6ba4","#ffa9cd","#fff0f7"]],rainbow:["Радужные блёстки",["#ff5f9e","#ffc845","#5ee0b0","#54b4ff","#a77bff","#ffffff"]]};
-function drawGlitter(x,k){for(const g of S.glitter){const c=GLITTER[g.c][1],r=g.s*k/2;x.save();x.translate(g.x*k,g.y*k);
-    if(g.star){x.fillStyle="#fff";x.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,q=i%2?r*.16:r*(i%4?.75:1.15);x.lineTo(q*Math.sin(a),q*Math.cos(a))}x.fill();x.restore();continue}
-    x.rotate(g.r);x.scale(1,g.t);x.fillStyle="rgba(20,5,0,.28)";x.beginPath();for(let i=0;i<6;i++)x.lineTo(r*Math.cos(i*Math.PI/3)+r*.12,r*Math.sin(i*Math.PI/3)+r*.26);x.fill();
-    x.fillStyle=c[g.a];x.beginPath();for(let i=0;i<6;i++)x.lineTo(r*Math.cos(i*Math.PI/3),r*Math.sin(i*Math.PI/3));x.fill();x.fillStyle=c[g.b];x.globalAlpha=.75;x.beginPath();for(let i=0;i<4;i++)x.lineTo(r*Math.cos(i*Math.PI/3),r*Math.sin(i*Math.PI/3));x.fill();x.restore()}}
-function addGlitter(c){const[W,H]=size(),n=c&&GLITTER[c][1].length,N=Math.min(420,1600-S.glitter.length);if(N<=0)return toast("Больше блёсток сюда не влезет");
-  /* у краёв густо, к середине редеет, лица остаются открытыми */
-  for(let i=0;i<N;i++){let x,y,t=0;do{x=Math.random()*W;y=Math.random()*H}while(Math.random()>Math.exp(-Math.min(x,W-x,y,H-y)/(W*.065))+.035&&++t<60);
-    const star=Math.random()<.035;S.glitter.push({c,x,y,s:star?W*(.035+Math.random()*.03):W*(.007+Math.pow(Math.random(),2.2)*.019),r:Math.random()*6.3,t:.55+Math.random()*.45,a:Math.random()*n|0,b:Math.random()*n|0,star})}
-  S.sel=-1;pane1();drawEd()}
 function render(pw,o={}){const[W,H]=size(),k=pw/W,c=o.cv||document.createElement("canvas");c.width=Math.round(W*k);c.height=Math.round(H*k);const x=c.getContext("2d");x.imageSmoothingQuality="high";x.fillStyle=S.paper;x.fillRect(0,0,c.width,c.height);
   slots().forEach((s,i)=>{const sh=S.shots[i];if(!sh)return;const X=s.x*k,Y=s.y*k,w=s.w*k,h=s.h*k;x.save();x.beginPath();x.rect(X,Y,w,h);x.clip();const[a,b,d,e]=cover(sh.img.width,sh.img.height,w,h,sh.z,sh.ox,sh.oy);x.drawImage(sh.img,X+a,Y+b,d,e);tint(x,X,Y,w,h,S.filter);x.restore()});
-  drawGlitter(x,k);
   S.stickers.forEach((t,i)=>{const im=stImg[t.k];if(!im)return;const r=t.s*k;x.save();x.translate(t.x*k,t.y*k);x.rotate(t.r);x.shadowColor="rgba(20,5,0,.5)";x.shadowBlur=r*.07;x.shadowOffsetX=r*.02;x.shadowOffsetY=r*.05;x.drawImage(im,-r/2,-r/2,r,r);x.shadowColor="transparent";
     if(o.ui&&i===S.sel){x.strokeStyle="#fff";x.lineWidth=4;x.strokeRect(-r/2,-r/2,r,r);x.strokeStyle="#a80d12";x.lineWidth=2;x.strokeRect(-r/2,-r/2,r,r);x.fillStyle="#a80d12";x.beginPath();x.arc(r/2,r/2,11*o.ui,0,7);x.fill();x.strokeStyle="#fff";x.lineWidth=2*o.ui;x.beginPath();x.arc(r/2,r/2,5*o.ui,.6,5.4);x.stroke()}x.restore()});return c}
 function roundCut(){const s=slots()[S.cur]||slots()[0],p=render(size()[0]*12),k=12,d=Math.min(s.w,s.h)*k,c=document.createElement("canvas");c.width=c.height=900;c.getContext("2d").drawImage(p,s.x*k+(s.w*k-d)/2,s.y*k+(s.h*k-d)/2,d,d,0,0,900,900);return c}
@@ -157,12 +145,13 @@ let pack="Стразы";
 function pane1(){keep(p=>{const sel=S.stickers[S.sel];
   if(sel){lab(ST_NAME[sel.k],p);const r=mk("div","row",p);[["Ещё такой",()=>{S.stickers.push({...sel,x:sel.x+sel.s*.5,y:sel.y+sel.s*.3});S.sel=S.stickers.length-1}],["Наверх",()=>{S.stickers.splice(S.sel,1);S.stickers.push(sel);S.sel=S.stickers.length-1}],["Снять",()=>{S.stickers.splice(S.sel,1);S.sel=-1}]].forEach(([t,f])=>{const b=mk("button","chip",r);b.textContent=t;b.onclick=()=>{f();pane1();drawEd()}})}
   else lab("Стикеры",p);chips(p,Object.keys(STICKERS).map(k=>[k,k]),pack,k=>{pack=k;pane1()}).style.marginTop=sel?"10px":"0";const l=line(p);l.style.marginTop="8px";STICKERS[pack].forEach(k=>{const b=mk("button","stk",l);b.setAttribute("aria-label",ST_NAME[k]);const i=mk("img","",b);i.src=`st/${k}.webp`;i.alt="";b.onclick=()=>addSt(k)});
-  lab("Рассыпать",p);const r=line(p);[["Стразы",sprinkle],...Object.entries(GLITTER).map(([k,v])=>[v[0],()=>addGlitter(k)])].forEach(([t,f])=>{const b=mk("button","chip",r);b.textContent=t;b.onclick=f});
-  if(S.stickers.length||S.glitter.length){const q=mk("div","row",p);q.style.marginTop="8px";const c=(t,f)=>{const d=mk("button","chip",q);d.textContent=t;d.onclick=()=>{f();S.sel=-1;pane1();drawEd()}};if(S.glitter.length)c("Стряхнуть блёстки",()=>S.glitter=[]);if(S.stickers.length)c("Убрать стикеры",()=>S.stickers=[])}
-  lab("Плёнка",p);chips(p,FILTERS,S.filter,k=>{S.filter=k;pane1();drawEd()});if(S.f!==FM.photo){lab("Бумага",p);sw(p,PAPERS,S.paper,c=>{S.paper=c;pane1();drawEd()})}else{lab("Как стоит фото",p);chips(p,[["0","Вертикально"],["1","Горизонтально"]],S.land?"1":"0",k=>{const L=k==="1";if(L!==S.land){S.land=L;S.stickers=[];S.glitter=[];S.sel=-1;Object.assign(S.shots[0],{ox:0,oy:0})}pane1();drawEd()})}});
+  lab("Рассыпать",p);const r=mk("div","row",p);[["Стразы",()=>scatter(["gem_clear","gem_pink","gem_blue","pearl","gem_clear","spark"],.03,.045,520)],["Блеск",()=>scatter(["star_gold","star_silver","spark","heart_chrome","disco","spark","star_silver","butter"],.05,.07,640)]].forEach(([t,f])=>{const b=mk("button","chip",r);b.textContent=t;b.onclick=f});
+  if(S.stickers.length){const d=mk("button","chip",r);d.textContent="Убрать все";d.onclick=()=>{S.stickers=[];S.sel=-1;pane1();drawEd()}}
+  lab("Плёнка",p);chips(p,FILTERS,S.filter,k=>{S.filter=k;pane1();drawEd()});if(S.f!==FM.photo){lab("Бумага",p);sw(p,PAPERS,S.paper,c=>{S.paper=c;pane1();drawEd()})}else{lab("Как стоит фото",p);chips(p,[["0","Вертикально"],["1","Горизонтально"]],S.land?"1":"0",k=>{const L=k==="1";if(L!==S.land){S.land=L;S.stickers=[];S.sel=-1;Object.assign(S.shots[0],{ox:0,oy:0})}pane1();drawEd()})}});
   tip(S.stickers.length?(S.sel>=0?"Тяните за уголок, чтобы повернуть и увеличить":""):"Фото можно двигать и растягивать двумя пальцами")}
 function addSt(k){const s=slots()[S.cur]||slots()[0],gem=/gem|pearl|spark/.test(k);S.stickers.push({k,x:s.x+s.w*(.25+Math.random()*.5),y:s.y+s.h*(.25+Math.random()*.5),s:Math.min(s.w,s.h)*(gem?.2:.38),r:(Math.random()-.5)*.6});S.sel=S.stickers.length-1;pane1();drawEd()}
-function sprinkle(){const[W,H]=size(),K=["gem_clear","gem_pink","gem_blue","pearl","gem_clear","spark"],N=Math.round(W*H/520);for(let i=0;i<N;i++){const e=Math.random(),a=Math.random(),m=W*.09,side=Math.random()*(W+H)*2;let x,y;if(side<W*2){x=a*W;y=side<W?e*m+2:H-2-e*m}else{y=a*H;x=side<W*2+H?e*m+2:W-2-e*m}S.stickers.push({k:K[Math.random()*K.length|0],x,y,s:W*(.03+Math.random()*.045),r:Math.random()*6})}S.sel=-1;pane1();drawEd()}
+/* рассыпать набор по краям: s0 и ds это размер в долях ширины, area сколько мм² на штуку */
+function scatter(K,s0,ds,area){const[W,H]=size(),N=Math.round(W*H/area);for(let i=0;i<N;i++){const e=Math.random(),a=Math.random(),m=W*.09,side=Math.random()*(W+H)*2;let x,y;if(side<W*2){x=a*W;y=side<W?e*m+2:H-2-e*m}else{y=a*H;x=side<W*2+H?e*m+2:W-2-e*m}S.stickers.push({k:K[Math.random()*K.length|0],x,y,s:W*(s0+Math.random()*ds),r:Math.random()*6})}S.sel=-1;pane1();drawEd()}
 /* редактор */
 const ed=$("#ed");let edK=1;
 function drawEd(){if(S.step!==1)return;const v=$("#view"),[W,H]=size(),top=innerWidth<900?56:0,dp=Math.min(2.5,devicePixelRatio||1),k=Math.min((v.clientWidth-36)/W,(v.clientHeight-top-44)/H);edK=k;ed.style.left=(v.clientWidth-W*k)/2+"px";ed.style.top=top+(v.clientHeight-top-30-H*k)/2+"px";render(W*k*dp,{cv:ed,ui:dp});ed.style.width=W*k+"px";ed.style.height=H*k+"px"}
@@ -179,14 +168,14 @@ function drawEd(){if(S.step!==1)return;const v=$("#view"),[W,H]=size(),top=inner
   const up=e=>{P.delete(e.pointerId);g=null};ed.addEventListener("pointerup",up);ed.addEventListener("pointercancel",up);
   ed.addEventListener("wheel",e=>{e.preventDefault();const f=Math.exp(-e.deltaY*.0015),t=S.stickers[S.sel];if(t)t.s=Math.max(3,Math.min(size()[0]*1.2,t.s*f));else{const s=S.shots[S.cur];s.z=Math.max(1,Math.min(4,s.z*f))}redraw()},{passive:false});
   addEventListener("keydown",e=>{if(S.step===1&&S.sel>=0&&(e.key==="Delete"||e.key==="Backspace")&&!/INPUT/.test(e.target.tagName)){S.stickers.splice(S.sel,1);S.sel=-1;pane1();drawEd()}})}
-function pane2(){const f=S.frame,up=o=>{Object.assign(f,o);build3();pane2()};keep(p=>{lab("Форма",p);const l=chips(p,[["tomato","Томат"],...FRAME_SHAPES],f.special||f.shape,k=>k==="tomato"?up({special:"tomato",keepc:f.keepc||f.color,color:"#d3200f"}):up({special:"",shape:k,...(f.special?{color:f.keepc||f.color,keepc:""}:{})}));l.firstChild.classList.add("tom");
+function pane2(){const f=S.frame,up=o=>{Object.assign(f,o);build3();pane2()};keep(p=>{lab("Форма",p);const l=chips(p,[["tomato","Томат"],...FRAME_SHAPES],f.special||f.shape,k=>k==="tomato"?up({special:"tomato",keepc:f.keepc||f.color,color:"#e8602c"}):up({special:"",shape:k,...(f.special?{color:f.keepc||f.color,keepc:""}:{})}));l.firstChild.classList.add("tom");
   lab("Цвет",p);sw(p,FRAME_COLORS,f.color,c=>up({color:c,...(c===f.pcolor?{pcolor:c==="#fbfaf7"?"#d3200f":"#fbfaf7"}:{})}));
   if(f.special){if(S.f.n>1){lab("Какой кадр поставить",p);chips(p,[0,1,2,3].map(i=>[i,`Кадр ${i+1}`]),S.cur,i=>{S.cur=i;up({})})}mk("p","note lab",p).textContent="Фото вырезаем кругом, 7 см, вместе со стикерами, которые попали в круг."}
   else{lab("Узор",p);chips(p,FRAME_PATS,f.pat,k=>up({pat:k}));if(f.pat!=="none"){lab("Цвет узора",p);sw(p,FRAME_COLORS.filter(c=>c[1]!==f.color),f.pcolor,c=>up({pcolor:c}))}}})}
 
 /* ===== страницы ===== */
 const SC={booth,polaroid,photo};
-function start(k){closeCam();const f=FM[k];Object.assign(S,{f,shots:[],stickers:[],glitter:[],sel:-1,cur:0,filter:f.filter,paper:f.paper,land:false,step:0,frame:{booth:{shape:"wave",color:"#f29ab8",pat:"none",pcolor:"#fbfaf7",special:""},polaroid:{shape:"puffy",color:"#f7d768",pat:"none",pcolor:"#d3200f",special:""},photo:{shape:"scallop",color:"#fbfaf7",pat:"ging",pcolor:"#d3200f",special:""}}[k]});document.body.classList.remove("st");document.body.dataset.f=k;$("#home").hidden=true;$("#app").hidden=false;$("#scene").hidden=false;$("#studio").hidden=true;document.title={booth:"Полоска из фотобудки",polaroid:"Полароид",photo:"Фото 10×15"}[k];SC[k]()}
+function start(k){closeCam();const f=FM[k];Object.assign(S,{f,shots:[],stickers:[],sel:-1,cur:0,filter:f.filter,paper:f.paper,land:false,step:0,frame:{booth:{shape:"wave",color:"#f29ab8",pat:"none",pcolor:"#fbfaf7",special:""},polaroid:{shape:"puffy",color:"#f7d768",pat:"none",pcolor:"#d3200f",special:""},photo:{shape:"scallop",color:"#fbfaf7",pat:"ging",pcolor:"#d3200f",special:""}}[k]});document.body.classList.remove("st");document.body.dataset.f=k;$("#home").hidden=true;$("#app").hidden=false;$("#scene").hidden=false;$("#studio").hidden=true;document.title={booth:"Полоска из фотобудки",polaroid:"Полароид",photo:"Фото 10×15"}[k];SC[k]()}
 function route(){const k=location.hash.slice(1);if(FM[k])return start(k);run++;closeCam();S.step=0;$("#app").hidden=true;$("#home").hidden=false;document.title="Photo Booth, фотобудка с рамкой";$("#film").innerHTML=""}
 $("#back").onclick=e=>{e.preventDefault();history.pushState(null,"",location.pathname+location.search);route();scrollTo(0,0)};
 $("#snd").onclick=()=>{sound=!sound;$("#snd").setAttribute("aria-pressed",sound)};

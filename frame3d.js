@@ -1,7 +1,7 @@
 /* Рамка в 3D: контуры в миллиметрах, один общий способ построения для всех форм */
 "use strict";
 const FRAME_SHAPES=[["flat","Гладкая"],["puffy","Пухлая"],["wave","Волна"],["scallop","Фестоны"],["stamp","Марка"]];
-const FRAME_COLORS=[["Томатный","#d3200f"],["Вишня","#7a0713"],["Розовый","#f29ab8"],["Пудра","#f3d3cf"],["Сливки","#f4ead3"],["Белый","#fbfaf7"],["Масло","#f7d768"],["Оранжевый","#f2751f"],["Зелёный","#2f7a3a"],["Мята","#a8dcc6"],["Небо","#94c4ee"],["Синий","#2446a8"],["Сирень","#bfa9e6"],["Чёрный","#17130f"]];
+const FRAME_COLORS=[["Оранжевый","#e8602c"],["Томатный","#d3200f"],["Вишня","#7a0713"],["Розовый","#f29ab8"],["Пудра","#f3d3cf"],["Сливки","#f4ead3"],["Белый","#fbfaf7"],["Масло","#f7d768"],["Зелёный","#2f7a3a"],["Мята","#a8dcc6"],["Небо","#94c4ee"],["Синий","#2446a8"],["Сирень","#bfa9e6"],["Чёрный","#17130f"]];
 const FRAME_PATS=[["none","Без узора"],["dots","Горох"],["ging","Клетка"],["stripe","Полоска"]];
 const Frame3D=(()=>{
   let ren,scene,cam,root,sun,box,need=true,rx=-.08,ry=.3,dist=400,tex=null;
@@ -47,17 +47,16 @@ const Frame3D=(()=>{
     const mt=plastic(f.color,f.pat!=="none"?patTex(f.pat,f.color,f.pcolor):null);add(loft(inn,out,f.shape==="puffy"?puffRows(12):flatRows(9,1.8),18),mt);
     add(new THREE.PlaneGeometry(W,H),pm).position.z=4;const bk=add(new THREE.BoxGeometry(W,H,2),plastic(f.color));bk.position.z=1;
     bw=W+2*band;bh=H+2*band;need=true}
-  function tomato(f,pm,N){const R=37,inn=[],out=[];
-    for(let i=0;i<N;i++){const t=Math.PI/2-i/N*2*Math.PI,c=Math.cos(t),s=Math.sin(t);inn.push([c*R,s*R-3]);const rib=1+.014*Math.cos(6*(t-Math.PI/2))-.10*Math.exp(-Math.pow((t-Math.PI/2)/.32,2))-.10*Math.exp(-Math.pow((t+1.5*Math.PI)/.32,2)),e=Math.pow(Math.pow(Math.abs(c),2.3)+Math.pow(Math.abs(s),2.3),-1/2.3);out.push([c*e*68*rib,s*e*59*rib-1])}
-    const rows=[{s:0,z:0}];for(let k=0;k<=40;k++){const t=k/40*Math.PI,s=(1-Math.cos(t))/2;rows.push({s:Math.pow(s,.9),z:u=>4+19*Math.pow(Math.sin(t),.62)*(1+.10*Math.cos(6*2*Math.PI*u))})}rows.push({s:1,z:0});
-    const g=new THREE.Group();root.add(g);const skin=new THREE.MeshPhysicalMaterial({color:lin(f.color),roughness:.2,clearcoat:1,clearcoatRoughness:.08,side:THREE.DoubleSide,envMapIntensity:.6});add(loft(inn,out,rows,18),skin,g);
-    const ph=add(new THREE.CircleGeometry(R+1.5,96),pm,g);ph.position.set(0,-3,5);const bk=add(new THREE.CircleGeometry(R+3,64),plastic(f.color),g);bk.position.set(0,-3,2);bk.castShadow=false;
+  /* томат: ровное кольцо-бублик, сверху чашелистики и хвостик. R0 радиус оси кольца, q радиус трубки */
+  function tomato(f,pm,N){const R0=43.5,q=6.5,g=new THREE.Group();root.add(g);
+    const skin=new THREE.MeshPhysicalMaterial({color:lin(f.color),roughness:.46,clearcoat:.18,clearcoatRoughness:.4,envMapIntensity:.62});add(new THREE.TorusGeometry(R0,q,56,220),skin,g).position.z=q;
+    add(new THREE.CircleGeometry(R0-3,96),pm,g).position.z=4;const bk=add(new THREE.CircleGeometry(R0,64),plastic(f.color),g);bk.position.z=1.5;bk.castShadow=false;
     const gm=new THREE.MeshPhysicalMaterial({color:lin("#2c7a2f"),roughness:.45,clearcoat:.3,side:THREE.DoubleSide,envMapIntensity:.62});
-    /* чашелистики ложатся на плечи томата */
-    [-1.62,-1.02,-.36,.34,1.0,1.6].forEach((a,i)=>{const L=[34,30,21,22,31,33][i],V=[],I=[],m=16,q=6;for(let j=0;j<=m;j++){const t=j/m,w=7.2*Math.pow(Math.sin(Math.PI*Math.min(1,t*.94+.06)),.75)*(1-.45*t),ang=a+.18*Math.sin(t*3+i),px=Math.sin(ang)*L*t,py=49-Math.cos(ang)*L*t*.62+(Math.abs(a)>1.4?-9*t*t:0),pz=24+4*Math.sin(t*2.6)-(Math.abs(a)>.9?9*t*t:-1*t)+5*Math.pow(t,4);
-        for(let e=0;e<=q;e++){const v=e/q*2-1;V.push(px+v*w*Math.cos(ang),py+v*w*Math.sin(ang)*.8,pz+1.8*(1-v*v)-1.4*(Math.abs(v)<.05?1:0))}}
-      for(let j=0;j<m;j++)for(let e=0;e<q;e++){const b=j*(q+1)+e;I.push(b,b+1,b+q+1,b+1,b+q+2,b+q+1)}const lg=new THREE.BufferGeometry();lg.setAttribute("position",new THREE.Float32BufferAttribute(V,3));lg.setIndex(I);lg.computeVertexNormals();add(lg,gm,g)});
-    const st=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0,49,22],[1,58,27],[5,68,28],[12,75,25]].map(p=>new THREE.Vector3(...p))),24,3.6,16);add(st,gm,g);const cap=add(new THREE.SphereGeometry(4.3,20,14),gm,g);cap.position.set(12,75,25);cap.scale.set(1,.8,1);
-    g.position.y=-8;bw=140;bh=138}
+    /* точка на поверхности кольца: u мм вдоль кольца от верха, v мм вокруг трубки к зрителю, h высота над поверхностью */
+    const on=(u,v,h)=>{const t=u/(R0+q),o=v/q,r=R0+(q+h)*Math.cos(o);return[r*Math.sin(t),r*Math.cos(t),q+(q+h)*Math.sin(o)]};
+    [[1.45,23],[-1.45,24],[.85,16],[-.8,17],[.05,13],[2.3,15],[-2.3,15]].forEach(([a,L],i)=>{const V=[],I=[],m=18,e=6;for(let j=0;j<=m;j++){const t=j/m,w=3.5*Math.pow(Math.sin(Math.PI*Math.min(1,t*.93+.07)),.7)*(1-.4*t),b=a+.22*Math.sin(t*2.6+i*1.7);for(let k=0;k<=e;k++){const c=k/e*2-1,U=Math.sin(b)*L*t+c*w*Math.cos(b),W=3.4+Math.cos(b)*L*t-c*w*Math.sin(b);V.push(...on(U,W,.5+.9*(1-c*c)-.5*(k===e/2)+2.4*Math.pow(t,3)))}}
+      for(let j=0;j<m;j++)for(let k=0;k<e;k++){const b=j*(e+1)+k;I.push(b,b+1,b+e+1,b+1,b+e+2,b+e+1)}const G=new THREE.BufferGeometry();G.setAttribute("position",new THREE.Float32BufferAttribute(V,3));G.setIndex(I);G.computeVertexNormals();add(G,gm,g)});
+    const T=[[0,48,q+2],[.6,54,q+3],[3,60,q+3.4],[7.5,65,q+2.6]].map(v=>new THREE.Vector3(...v));add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(T),28,2.3,18),gm,g);const cap=add(new THREE.SphereGeometry(2.75,20,14),gm,g);cap.position.copy(T[3]);cap.scale.set(1,.85,1);
+    g.position.y=-8;bw=104;bh=122}
   return{init,build,front(){rx=0;ry=0;need=true},snap(w,h,a,b){rx=a;ry=b;draw();return ren.domElement.toDataURL("image/png")}}
 })();
