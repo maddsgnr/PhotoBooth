@@ -151,12 +151,12 @@ const album=script(async(w)=>{const c=stage("album_open");say();c.style.perspect
   await w(wait(700));SND.page();await w(A(cv,[{transform:"rotateY(0deg)"},{transform:"rotateY(-172deg)"}],1300,"cubic-bezier(.45,0,.25,1)"));if(wideOn){const l=pic("album_open",c);c.insertBefore(l,op);await w(A(l,[{opacity:0},{opacity:1}],220));cl.remove()}cv.remove();await w(A(m,[{clipPath:"inset(-20% 100% -20% 0)"},{clipPath:"inset(-20% -5% -20% 0)"}],1100,"linear"));say("А вот и ваш кадр",["Достать",()=>take(ph)],["Другое фото",()=>upload(album),1]);p.onclick=()=>take(ph)});
 
 /* ===== студия: стикеры, рамка, заказ ===== */
-const STEPS=["Фото","Рамка","Заказ"];let ready3=false;
+const STEPS=["Фото","Рамка","Заказ"];let ready3=false,no3=false;
 async function studio(step){$("#pane").scrollTop=0;closeCam();S.step=step;document.body.classList.add("st");$("#scene").hidden=true;$("#studio").hidden=false;$("#film").innerHTML="";
   $("#tabs").innerHTML=STEPS.map((t,i)=>`<button role="tab" aria-selected="${i+1===step}" data-i="${i+1}">${t}</button>`).join("");$("#tabs").onclick=e=>{const b=e.target.closest("button");if(b)studio(+b.dataset.i)};
   const three=step>1;$("#ed").hidden=three;$("#v3").hidden=!three;$("#view").classList.toggle("three",three);$("#pane").hidden=step===3;$("#order").hidden=step!==3;$("#next").textContent=step===3?"Заказать":"Дальше";$("#next").disabled=false;$("#prev").textContent=step===1?"Переснять":"Назад";$("#save").hidden=step!==1;$("#omsg").textContent="";
   if(step===1){pane1();requestAnimationFrame(drawEd);await Promise.all(Object.keys(ST_NAME).map(async k=>{if(!stImg[k])try{stImg[k]=await img(`st/${k}.webp`)}catch(e){}}));if(S.step===1)drawEd()}
-  else{S.sel=-1;if(!window.THREE){toast("3D-просмотр не загрузился, проверьте интернет");$("#v3").hidden=true;$("#ed").hidden=false;$("#view").classList.remove("three")}else{if(!ready3){Frame3D.init($("#v3"));ready3=true}build3()}if(step===2)pane2();else summary();Frame3D.zoom&&Frame3D.zoom(0);tip(step===2?"Рамку можно крутить и приближать":"")}}
+  else{S.sel=-1;if(!ready3&&!no3)try{Frame3D.init($("#v3"));ready3=true}catch(e){console.error(e);no3=true}if(no3){toast("Рамку в объёме этот браузер не показывает, заказ всё равно сработает");$("#v3").hidden=true;$("#ed").hidden=false;$("#view").classList.remove("three");requestAnimationFrame(drawEd)}else build3();if(step===2)pane2();else summary();if(!no3)Frame3D.zoom(0);tip(step===2&&!no3?"Рамку можно крутить и приближать":"")}}
 const tip=t=>{$("#tip").innerHTML=t?`<span>${t}</span>`:""};
 $("#next").onclick=()=>{if(S.step<3)return studio(S.step+1);const n=$("#o-name").value.trim(),t=$("#o-tel").value.replace(/\D/g,""),a=$("#o-adr").value.trim(),bad=!n?["#o-name","Напишите имя"]:t.length<9?["#o-tel","Проверьте телефон"]:!a?["#o-adr","Напишите город и адрес"]:null;if(bad){$("#omsg").textContent=bad[1];toast(bad[1]);$(bad[0]).focus();return}send({name:n,phone:$("#o-tel").value.trim(),address:a,comment:$("#o-com").value.trim()})};
 /* заказ: картинка рамки и фото для печати 300 точек на дюйм уходят в закрытое хранилище */
@@ -165,7 +165,7 @@ async function frameShot(){await build3();const im=await img(Frame3D.snap(1000,1
 async function send(d){const b=$("#next"),m=$("#omsg"),f=S.frame,done=t=>{m.textContent=t;m.scrollIntoView({block:"nearest"})};b.disabled=true;done("Отправляем заказ…");
   try{const{keepc,...fr}=f,data={...d,summary:$("#sum").textContent,spec:{format:S.f.key,size:size(),count:shotN(),grid:grid(),frame:fr,background:S.bg,colors:S.bc,scale:S.bz}},fd=new FormData(),now=JSON.stringify(data)+S.shots.length;
     if(sig!==now||!sent){sig=now;sent=crypto.randomUUID()}fd.set("data",JSON.stringify({...data,key:sent}));
-    if(window.THREE)fd.set("frame",await jpg(await frameShot()),"frame.jpg");
+    if(!no3)fd.set("frame",await jpg(await frameShot()),"frame.jpg");
     const P=many(f)?trioCuts():f.special?[roundCut(0,CUT[f.special]||1)]:[render(Math.round(size()[0]*300/25.4))];for(let i=0;i<P.length;i++)fd.set("photo"+(i+1),await jpg(P[i]),`photo${i+1}.jpg`);
     const r=await fetch(API,{method:"POST",body:fd}),j=await r.json().catch(()=>({}));if(!r.ok||!j.id)throw new Error(j.error||"");
     sent="";done(`Заказ ${j.id} принят. Позвоним или напишем, чтобы подтвердить.`);b.textContent="Заказ принят";toast(`Заказ ${j.id} принят`);return
@@ -183,7 +183,7 @@ $("#save").onclick=async()=>{const b=$("#save"),[W,H]=size(),cv=render(1280*W/Ma
   }catch(e){console.error(e);toast("Не получилось сохранить, попробуйте ещё раз")}finally{b.disabled=false}};
 $("#keep-x").onclick=()=>{$("#keep").hidden=true;$("#keep-img").removeAttribute("src")};
 function summary(){const f=S.frame,n=f.special?SPEC[f.special][0].toLowerCase():FRAME_SHAPES.find(x=>x[0]===f.shape)[1].toLowerCase(),c=colName(f.color);$("#sum").textContent=`${f.special?SPEC[f.special][1]:inB()?(grid()?"Фото 10×10, четыре кадра два на два":`Полоска 5×15, ${["","","два","три","четыре"][S.cnt]} кадра вертикально`):S.f.name}. Рамка: ${n}, ${c}${(!f.special||own(f))&&f.pat!=="none"?", "+`узор «${PATS[f.pat].n}», рисунок ${colName(f.pcolor)}`:""}${f.th!==1?`, толщина ${Math.round(f.th*100)}%`:""}${f.dp!==1?`, глубина ${Math.round(f.dp*100)}%`:""}.${S.bg==="none"?"":` Фон: ${Paper.BG[S.bg].n.toLowerCase()}.`}${S.stickers.some(isT)?` На фото: «${S.stickers.filter(isT).map(t=>t.txt.replace(/\n/g," ")).join(", ")}».`:""}${!f.special&&f.word?` На рамке: «${f.word.trim().replace(/\n/g," ")}».`:""}${!f.special?(f.stand?" На подставке.":" На магните."):""}`}
-let cuts=[],b3=0;async function build3(){const f=S.frame,n=++b3;let tile=null;if((!f.special||own(f))&&f.pat!=="none")try{tile=await Pattern.canvas(f.pat,f.color,f.pcolor)}catch(e){toast("Узор не загрузился, проверьте интернет")}if(n!==b3||S.step<2)return;
+let cuts=[],b3=0;async function build3(){if(no3)return;const f=S.frame,n=++b3;let tile=null;if((!f.special||own(f))&&f.pat!=="none")try{tile=await Pattern.canvas(f.pat,f.color,f.pcolor)}catch(e){toast("Узор не загрузился, проверьте интернет")}if(n!==b3||S.step<2)return;
   Frame3D.build({...f,tile,slots:slots()},f.special?null:render(size()[0]*10),size(),many(f)?cuts:f.special?[roundCut(0,CUT[f.special]||1)]:null)}
 /* узкие рамки идут по краю готового фото. Рамки со своим вырезом держат один снимок, у полоски вместо них столбик из трёх томатов */
 const CUT={},many=f=>f.special==="trio"?3:0,own=f=>/star|petal/.test(f.special);

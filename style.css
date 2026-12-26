@@ -90,3 +90,7 @@ input[type=range]{display:block;width:100%;height:40px;margin:0;accent-color:var
 #pane .pick button{background:#f1e1c6;color:var(--ink);box-shadow:none}#pane .pick button[aria-pressed=true]{background:var(--ink);color:#fff}
 @media(max-height:480px){.pick button{height:78px}.pick .lay{height:40px;width:16px}.pick .lay.g{width:36px;height:36px}}
 .hero-pic picture{display:contents}
+
+/* коллаж рамок: каждая висит отдельно и чуть покачивается в своём темпе */
+.fr-pic{overflow:hidden}.coll{position:relative;width:min(100%,92vh);aspect-ratio:1;margin:auto}.fr-pic .coll img{position:absolute;height:auto;max-height:none;aspect-ratio:auto;animation:sway var(--t) ease-in-out var(--d) infinite alternate;will-change:transform}
+@keyframes sway{from{transform:translateY(-.5%) rotate(calc(var(--a)*-1))}to{transform:translateY(.5%) rotate(var(--a))}}@media(prefers-reduced-motion:reduce){.fr-pic .coll img{animation:none}}
