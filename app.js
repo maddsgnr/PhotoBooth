@@ -127,13 +127,23 @@ const album=script(async(w)=>{const c=stage("album_open");say();c.style.perspect
 const STEPS=["Стикеры","Рамка","Заказ"];let ready3=false;
 async function studio(step){closeCam();S.step=step;document.body.classList.add("st");$("#scene").hidden=true;$("#studio").hidden=false;$("#film").innerHTML="";
   $("#tabs").innerHTML=STEPS.map((t,i)=>`<button role="tab" aria-selected="${i+1===step}" data-i="${i+1}">${t}</button>`).join("");$("#tabs").onclick=e=>{const b=e.target.closest("button");if(b)studio(+b.dataset.i)};
-  const three=step>1;$("#ed").hidden=three;$("#v3").hidden=!three;$("#view").classList.toggle("three",three);$("#pane").hidden=step===3;$("#order").hidden=step!==3;$("#next").textContent=step===3?"Заказать":"Дальше";$("#prev").textContent=step===1?"Переснять":"Назад";$("#omsg").textContent="";
+  const three=step>1;$("#ed").hidden=three;$("#v3").hidden=!three;$("#view").classList.toggle("three",three);$("#pane").hidden=step===3;$("#order").hidden=step!==3;$("#next").textContent=step===3?"Заказать":"Дальше";$("#prev").textContent=step===1?"Переснять":"Назад";$("#save").hidden=step!==1;$("#omsg").textContent="";
   if(step===1){pane1();requestAnimationFrame(drawEd);await Promise.all(Object.keys(ST_NAME).map(async k=>{if(!stImg[k])try{stImg[k]=await img(`st/${k}.webp`)}catch(e){}}));if(S.step===1)drawEd()}
   else{S.sel=-1;if(!window.THREE){toast("3D-просмотр не загрузился, проверьте интернет");$("#v3").hidden=true;$("#ed").hidden=false;$("#view").classList.remove("three")}else{if(!ready3){Frame3D.init($("#v3"));ready3=true}build3()}if(step===2)pane2();else summary();tip(step===2?"Рамку можно покрутить":"")}}
 const tip=t=>{$("#tip").innerHTML=t?`<span>${t}</span>`:""};
 $("#next").onclick=()=>{if(S.step<3)return studio(S.step+1);const n=$("#o-name").value.trim(),t=$("#o-tel").value.replace(/\D/g,""),a=$("#o-adr").value.trim(),bad=!n?["#o-name","Напишите имя"]:t.length<9?["#o-tel","Проверьте телефон"]:!a?["#o-adr","Напишите город и адрес"]:null;if(bad){$("#omsg").textContent=bad[1];toast(bad[1]);$(bad[0]).focus();return}$("#omsg").textContent="Заказ пока не отправлен: приём заказов ещё не открыт.";$("#omsg").scrollIntoView({block:"nearest"})};
 $("#order").onsubmit=e=>{e.preventDefault();$("#next").click()};
 $("#prev").onclick=()=>S.step>1?studio(S.step-1):start(S.f.key);
+/* сохранить снимок себе: размер для экрана и сторис, полный остаётся для печати */
+$("#save").onclick=async()=>{const b=$("#save"),[W,H]=size(),cv=render(1280*W/Math.max(W,H)),name=`photobooth-${S.f.key}.jpg`;b.disabled=true;
+  try{const blob=await new Promise((r,j)=>cv.toBlob(x=>x?r(x):j(new Error("blob")),"image/jpeg",.92)),touch=matchMedia("(pointer:coarse)").matches;
+    if(window.claude)return toast("В превью сохранить нельзя, кнопка работает на самом сайте");
+    if(touch){const f=new File([blob],name,{type:"image/jpeg"});if(navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});return}catch(e){if(e.name==="AbortError")return}
+      /* встроенные браузеры Instagram и Telegram: показываем картинку, её сохраняют долгим нажатием */
+      $("#keep-img").src=cv.toDataURL("image/jpeg",.92);$("#keep").hidden=false;$("#keep-x").focus();return}
+    const a=mk("a"),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast("Фото сохранено в загрузки")
+  }catch(e){console.error(e);toast("Не получилось сохранить, попробуйте ещё раз")}finally{b.disabled=false}};
+$("#keep-x").onclick=()=>{$("#keep").hidden=true;$("#keep-img").removeAttribute("src")};
 function summary(){const f=S.frame,n=f.special?"томат":FRAME_SHAPES.find(x=>x[0]===f.shape)[1].toLowerCase(),c=FRAME_COLORS.find(x=>x[1]===f.color)[0].toLowerCase();$("#sum").textContent=`${f.special?"Круглое фото 7 см":S.f.name}. Рамка: ${n}, ${c}${!f.special&&f.pat!=="none"?", "+FRAME_PATS.find(x=>x[0]===f.pat)[1].toLowerCase():""}.`}
 function build3(){Frame3D.build(S.frame,S.frame.special?null:render(size()[0]*10),size(),S.frame.special?roundCut():null)}
 const lab=(t,p)=>{mk("p","lab",p).textContent=t};const line=p=>mk("div","strip",p);
@@ -176,7 +186,7 @@ function pane2(){const f=S.frame,up=o=>{Object.assign(f,o);build3();pane2()};kee
 /* ===== страницы ===== */
 const SC={booth,polaroid,photo};
 function start(k){closeCam();const f=FM[k];Object.assign(S,{f,shots:[],stickers:[],sel:-1,cur:0,filter:f.filter,paper:f.paper,land:false,step:0,frame:{booth:{shape:"wave",color:"#f29ab8",pat:"none",pcolor:"#fbfaf7",special:""},polaroid:{shape:"puffy",color:"#f7d768",pat:"none",pcolor:"#d3200f",special:""},photo:{shape:"scallop",color:"#fbfaf7",pat:"ging",pcolor:"#d3200f",special:""}}[k]});document.body.classList.remove("st");document.body.dataset.f=k;$("#home").hidden=true;$("#app").hidden=false;$("#scene").hidden=false;$("#studio").hidden=true;document.title={booth:"Полоска из фотобудки",polaroid:"Полароид",photo:"Фото 10×15"}[k];SC[k]()}
-function route(){const k=location.hash.slice(1);if(FM[k])return start(k);run++;closeCam();S.step=0;$("#app").hidden=true;$("#home").hidden=false;document.title="Photo Booth, фотобудка с рамкой";$("#film").innerHTML=""}
+function route(){$("#keep").hidden=true;const k=location.hash.slice(1);if(FM[k])return start(k);run++;closeCam();S.step=0;$("#app").hidden=true;$("#home").hidden=false;document.title="Photo Booth, фотобудка с рамкой";$("#film").innerHTML=""}
 $("#back").onclick=e=>{e.preventDefault();history.pushState(null,"",location.pathname+location.search);route();scrollTo(0,0)};
 $("#snd").onclick=()=>{sound=!sound;$("#snd").setAttribute("aria-pressed",sound)};
 addEventListener("hashchange",route);addEventListener("popstate",route);document.fonts?.ready.then(()=>S.step===1&&drawEd());route();

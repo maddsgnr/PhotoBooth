@@ -31,9 +31,9 @@
       <form id="order" hidden autocomplete="on"><h2>Куда отправить</h2><p id="sum"></p>
         <label>Имя<input id="o-name" name="name" autocomplete="name"></label><label>Телефон<input id="o-tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="+998"></label>
         <label>Город и адрес<input id="o-adr" name="address" autocomplete="street-address"></label><label>Комментарий<input id="o-com" name="comment"></label><p id="omsg" role="status"></p></form>
-      <div class="foot"><button class="btn ghost" id="prev">Переснять</button><button class="btn" id="next">Дальше</button></div></div>
+      <div class="foot"><button class="btn ghost" id="prev">Переснять</button><button class="btn ghost" id="save">Сохранить</button><button class="btn" id="next">Дальше</button></div></div>
   </section>
 </div>
-<input type="file" id="file" accept="image/*" multiple hidden><video id="vid" playsinline muted></video><div id="toast" role="status"></div>
+<input type="file" id="file" accept="image/*" multiple hidden><video id="vid" playsinline muted></video><div id="keep" role="dialog" aria-label="Сохранить фото" hidden><p>Удерживайте фото пальцем и выберите «Сохранить»</p><img id="keep-img" alt="Ваше фото"><button class="btn light" id="keep-x">Закрыть</button></div><div id="toast" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="frame3d.js"></script><script src="app.js"></script>
 </body></html>
