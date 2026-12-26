@@ -78,13 +78,13 @@ const Frame3D=(()=>{
   function build(f,print,size,round){cur=null;f={slots:[],...f,th:f.th||1,dp:f.dp||1};root.traverse(o=>{o.geometry&&o.geometry.dispose()});root.clear();root.position.set(0,0,0);root.scale.set(1,1,f.dp);texs.forEach(t=>t.dispose());texs=[];const N=960,photo=c=>{const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;texs.push(t);return new THREE.MeshBasicMaterial({map:t,toneMapped:false})};
     if(f.special==="tomato"){tomato(f,photo(round[0]),0);bw=76+36*f.th;bh=bw+2;need=true;return}
     /* гроздь: три кольца касаются друг друга внахлёст на 2 мм, чтобы печатались одной деталью */
-    /* три томата столбиком: вместе 24 см, чтобы рамка ложилась на стол принтера целиком */
-    if(f.special==="trio"){const k=.72,st=72+36*f.th;[1,0,-1].forEach((y,i)=>{const g=tomato(f,photo(round[i]),i);g.scale.set(k,k,k);g.position.set(0,y*st*k-1,0)});bw=(st+4)*k+3;bh=(st*3+4)*k+10;need=true;return}
+    /* томатов столько, сколько кадров. Столбик не выше 25 см, чтобы рамка ложилась на стол принтера целиком */
+    if(f.special==="trio"){const n=round.length,sq=f.sq,k=n===4&&!sq?.54:.72,st=72+36*f.th,C=sq?2:1,R=sq?2:n;for(let i=0;i<n;i++){const g=tomato(f,photo(round[i]),i);g.scale.set(k,k,k);g.position.set((i%C-(C-1)/2)*st*k,((R-1)/2-Math.floor(i/C))*st*k-1,0)}bw=(st*C+4)*k+3;bh=(st*R+4)*k+10;need=true;return}
     if(SPECIAL[f.special]){SPECIAL[f.special](f,round.map(photo));need=true;return}
     const pm=photo(print),[W,H]=size;let hb;
-    if(f.shape==="beads"){/* бусины стоят по прямоугольнику с одинаковым шагом, в каждом углу своя. Шаг ищем такой, чтобы целое число бусин легло и по ширине, и по высоте */
+    if(f.shape==="beads"){/* бусины стоят по прямоугольнику с одинаковым шагом, в каждом углу своя. Соседние заходят друг в друга на 9% шага, чтобы рамка печаталась одной деталью. Шаг ищем такой, чтобы целое число бусин легло и по ширине, и по высоте */
       const g=gloss(f.color),t=12.4*f.th;let best=null;for(let s=t*.82;s<=t*1.18;s+=.01){const A=W+s-3.4,B=H+s-3.4,nx=Math.round(A/s),ny=Math.round(B/s),e=Math.abs(nx*s-A)+Math.abs(ny*s-B)+Math.abs(s-t)*.12;if(!best||e<best.e)best={e,s,nx,ny}}
-      const{s,nx,ny}=best,r=s*.488,a=nx*s/2,b=ny*s/2,S0=new THREE.SphereGeometry(r,40,28),put=(x,y)=>add(S0,g).position.set(x,y,r);for(let i=0;i<=nx;i++)for(const q of[-1,1])put(-a+i*s,q*b);for(let i=1;i<ny;i++)for(const q of[-1,1])put(q*a,-b+i*s);
+      const{s,nx,ny}=best,r=s*.545,a=nx*s/2,b=ny*s/2,S0=new THREE.SphereGeometry(r,40,28),put=(x,y)=>add(S0,g).position.set(x,y,r);for(let i=0;i<=nx;i++)for(const q of[-1,1])put(-a+i*s,q*b);for(let i=1;i<ny;i++)for(const q of[-1,1])put(q*a,-b+i*s);
       bw=2*a+2*r+1;bh=2*b+2*r+1;const bk=add(new THREE.BoxGeometry(2*a+r*.5,2*b+r*.5,2.6),plastic(f.color));bk.position.z=1.3;add(new THREE.PlaneGeometry(W,H),pm).position.z=2.8;hb=bh}
     else{const G=geo(f,size),{inn,out}=G,t=new THREE.CanvasTexture(face(f,G));t.encoding=THREE.sRGBEncoding;t.anisotropy=8;t.repeat.set(1/G.bw,1/G.bh);t.offset.set(.5,.5);texs.push(t);const mt=plastic(f.color,t);
       if(f.win){/* окошки: овал или сердце на каждый кадр, вокруг выпуклое кружево */const holes=windows(f,size);add(ext(out,holes.map(h=>h.p),6.5,1.2),[mt,plastic(f.color)]);holes.forEach(h=>lace(h,f.lace||f.color,8.4,f.color))}
@@ -132,12 +132,12 @@ const Frame3D=(()=>{
   function tomato(f,pm,kind){const w=f.th,q=9*w,R0=37+q,g=new THREE.Group();root.add(g);
     const skin=new THREE.MeshPhysicalMaterial({color:lin(f.color).multiplyScalar(.78),roughness:.24,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:.62});add(new THREE.TorusGeometry(R0,q,72,240),skin,g).position.z=q;
     add(new THREE.CircleGeometry(R0-3,96),pm,g).position.z=5;const bk=add(new THREE.CircleGeometry(R0,64),plastic(f.color),g);bk.position.z=1.5;bk.castShadow=false;
-    const gm=new THREE.MeshPhysicalMaterial({color:lin(["#2d5a33","#35612f","#28523a"][kind]),roughness:.38,clearcoat:.5,clearcoatRoughness:.25,side:THREE.DoubleSide,envMapIntensity:.62});
+    const gm=new THREE.MeshPhysicalMaterial({color:lin(["#2d5a33","#35612f","#28523a"][kind%3]),roughness:.38,clearcoat:.5,clearcoatRoughness:.25,side:THREE.DoubleSide,envMapIntensity:.62});
     /* точка на поверхности кольца: u мм вдоль кольца от верха, v мм вокруг трубки к зрителю, h высота над поверхностью */
     const on=(u,v,h)=>{u*=w;v*=w;h*=w;const t=u/(R0+q*.7),o=v/q,r=R0+(q+h)*Math.cos(o);return[r*Math.sin(t),r*Math.cos(t),q+(q+h)*Math.sin(o)]},V0=11.5;
     /* лучи: угол от вертикали и длина. Край луча утоплен в кольцо, поэтому он выглядит объёмным и печатается без зазора */
     /* у трёх томатов хвостики чуть разные: другой поворот, длина и изгиб лучей, у третьего лучей шесть */
-    const LEAVES=[[[.62,11,.3],[-.5,9.5,-.35],[1.72,14.5,-.22],[-1.6,14,.26],[3.02,11.5,.18]],[[.2,10,.3],[-1.05,13,-.3],[1.38,13.5,.32],[2.55,12,-.25],[-2.35,14,.3]],[[.85,10.5,-.3],[-.25,10,.28],[1.9,13,.25],[-1.3,12.5,-.28],[2.95,10,-.3],[-2.3,11.5,.22]]][kind];
+    const LEAVES=[[[.62,11,.3],[-.5,9.5,-.35],[1.72,14.5,-.22],[-1.6,14,.26],[3.02,11.5,.18]],[[.2,10,.3],[-1.05,13,-.3],[1.38,13.5,.32],[2.55,12,-.25],[-2.35,14,.3]],[[.85,10.5,-.3],[-.25,10,.28],[1.9,13,.25],[-1.3,12.5,-.28],[2.95,10,-.3],[-2.3,11.5,.22]]][kind%3].map(l=>kind===3?[-l[0],l[1],-l[2]]:l);
     LEAVES.forEach(([a,L,B])=>{const V=[],I=[],m=26,e=12;for(let j=0;j<=m;j++){const t=j/m,w=2.15*Math.pow(1-Math.pow(t,2.6),.6)*(1-.35*t)+.05,b=a+B*t*t;for(let k=0;k<=e;k++){const c=k/e*2-1,U=Math.sin(b)*L*t+c*w*Math.cos(b),W=V0+Math.cos(b)*L*t-c*w*Math.sin(b);V.push(...on(U,W,-.5+2.1*Math.sqrt(Math.max(0,1-c*c))*(1-.3*t)+1.1*t*t*t))}}
       for(let j=0;j<m;j++)for(let k=0;k<e;k++){const b=j*(e+1)+k;I.push(b,b+1,b+e+1,b+1,b+e+2,b+e+1)}const G=new THREE.BufferGeometry();G.setAttribute("position",new THREE.Float32BufferAttribute(V,3));G.setIndex(I);G.computeVertexNormals();add(G,gm,g)});
     const nub=add(new THREE.SphereGeometry(1,24,16),gm,g);nub.position.set(...on(0,V0,.7));nub.scale.set(2.3*w,2.3*w,1.6*w);

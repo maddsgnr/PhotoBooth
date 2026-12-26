@@ -42,7 +42,7 @@ async function order(req: Request) {
   if (a.error || b.error) throw a.error || b.error;
   if (a.count! >= 6 || b.count! >= 60) return out({ error: "Слишком много заказов подряд, попробуйте через час" }, 429);
   const files: string[] = [];
-  for (const n of ["frame", "photo1", "photo2", "photo3"]) {
+  for (const n of ["frame", "photo1", "photo2", "photo3", "photo4"]) {
     const x = f.get(n); if (!(x instanceof File)) continue;
     const u = new Uint8Array(await x.arrayBuffer()); if (u.length > 8e6 || u[0] !== 0xff || u[1] !== 0xd8) return out({ error: "Фото не подошло, попробуйте ещё раз" }, 400);
     const p = `${row.client_key}/${n}.jpg`; must(await db.storage.from("orders").upload(p, u, { contentType: "image/jpeg", upsert: true })); files.push(p);
