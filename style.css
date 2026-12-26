@@ -91,6 +91,8 @@ input[type=range]{display:block;width:100%;height:40px;margin:0;accent-color:var
 @media(max-height:480px){.pick button{height:78px}.pick .lay{height:40px;width:16px}.pick .lay.g{width:36px;height:36px}}
 .hero-pic picture{display:contents}
 
-/* коллаж рамок: каждая висит отдельно и чуть покачивается в своём темпе */
-.fr-pic{overflow:hidden}.coll{position:relative;width:min(100%,92vh);aspect-ratio:1;margin:auto}.fr-pic .coll img{position:absolute;height:auto;max-height:none;aspect-ratio:auto;animation:sway var(--t) ease-in-out var(--d) infinite alternate;will-change:transform}
-@keyframes sway{from{transform:translateY(-.9%) rotate(calc(var(--a)*-1))}to{transform:translateY(.9%) rotate(var(--a))}}@media(prefers-reduced-motion:reduce){.fr-pic .coll img{animation:none}}
+/* коллаж рамок: парят как папки в портфолио. Вбок, вверх-вниз и поворот идут отдельно, каждый в своём темпе */
+.fr-pic{overflow:hidden;display:grid;place-items:center}.coll{container-type:inline-size;position:relative;width:min(92%,88vh);aspect-ratio:1;margin:auto}
+.fr-pic .coll img{position:absolute;height:auto;max-height:none;aspect-ratio:auto;animation:fx 3.5s var(--dx),fy 2.5s var(--dy),fa 3.95s var(--da);animation-timing-function:cubic-bezier(.37,0,.63,1);animation-iteration-count:infinite;animation-direction:alternate;will-change:transform,translate,rotate}
+@keyframes fx{from{translate:calc(var(--x)*-1)}to{translate:var(--x)}}@keyframes fy{from{transform:translateY(calc(var(--y)*-1))}to{transform:translateY(var(--y))}}@keyframes fa{from{rotate:calc(var(--a)*-1)}to{rotate:var(--a)}}
+@media(prefers-reduced-motion:reduce){.fr-pic .coll img{animation:none}}
