@@ -1,10 +1,11 @@
 /* Рамка в 3D: контуры в миллиметрах, один общий способ построения для всех форм */
 "use strict";
-const FRAME_SHAPES=[["flat","Гладкая"],["puffy","Пухлая"],["wave","Волна"],["scallop","Фестоны"],["stamp","Марка"],["cloud","Облако"],["star","Звезда"],["petal","Цветок"]];
+const FRAME_SHAPES=[["flat","Гладкая"],["puffy","Пухлая"],["wave","Волна"],["scallop","Фестоны"],["stamp","Марка"],["cloud","Облако"],["star","Звезда"],["petal","Цветок"],["cookie","Печенье"],["dance","Танец"],["beads","Бусины"],["tube","Карамель"]];
 const FRAME_COLORS=[["Томатный","#cf1420"],["Оранжевый","#e8602c"],["Вишня","#7a0713"],["Розовый","#f29ab8"],["Пудра","#f3d3cf"],["Сливки","#f4ead3"],["Белый","#fbfaf7"],["Масло","#f7d768"],["Зелёный","#2f7a3a"],["Мята","#a8dcc6"],["Небо","#94c4ee"],["Синий","#2446a8"],["Сирень","#bfa9e6"],["Чёрный","#17130f"]];
 /* узоры: свои цвета (фон, рисунок, третий цвет), размер плитки в мм. p: плитка повторяется сама, иначе отражается на стыках */
 const PATS={sparkle:{n:"Блики",c:["#f1accb","#ff3b38"],mm:9.5,p:1},daisy:{n:"Ромашки",c:["#131313","#e5d6b4"],mm:13,p:1},cow:{n:"Корова",c:["#e9e4e1","#52331f"],mm:62},leopard:{n:"Леопард",c:["#feffe6","#52301c"],mm:52},leosoft:{n:"Светлый леопард",c:["#fef5e4","#e3c9ae"],mm:66},zebra:{n:"Зебра со звёздами",c:["#ece6d9","#40221a","#f3a3b2"],mm:70},flame:{n:"Языки",c:["#d9d5ca","#232322"],mm:60},dots:{n:"Красный горошек",c:["#94b5ec","#df3324"],mm:58},stripes:{n:"Кривые полоски",c:["#f9f2e8","#bcdaf7","#c0402f"],mm:52},
   pea:{n:"Горох",c:["#fbfaf7","#cf1420"],mm:18,p:1,d(x,W){for(const[p,q]of[[.25,.25],[.75,.75]]){x.beginPath();x.arc(p*W,q*W,.133*W,0,7);x.fill()}}},
+  spots:{n:"Оленёнок",c:["#b9742c","#fff3e0"],mm:46,p:1,d(x,W){for(const[a,b,r,t]of[[.1,.12,.05,.5],[.36,.05,.042,-.6],[.62,.16,.052,.9],[.88,.08,.04,-.3],[.22,.34,.046,-.9],[.5,.38,.04,.3],[.78,.36,.052,-.7],[.06,.58,.042,.8],[.36,.62,.053,-.4],[.64,.6,.042,1],[.92,.62,.046,.2],[.18,.84,.05,-.7],[.48,.86,.045,.6],[.76,.84,.05,-.2]])for(const i of[-1,0,1])for(const j of[-1,0,1]){x.beginPath();x.ellipse((a+i)*W,(b+j)*W,r*.68*W,r*W,t,0,7);x.fill()}}},
   pin:{n:"Мелкая точка",c:["#4a1a17","#f6b9c8"],mm:9,p:1,d(x,W){for(const[p,q]of[[.25,.25],[.75,.75]]){x.beginPath();x.arc(p*W,q*W,.075*W,0,7);x.fill()}}},
   ging:{n:"Клетка",c:["#fbfaf7","#cf1420"],mm:18,p:1,d(x,W){x.globalAlpha=.5;x.fillRect(0,0,W/2,W);x.fillRect(0,0,W,W/2);x.globalAlpha=1}},
   vichy:{n:"Плетёнка",c:["#fbf4e4","#f59ab5","#f4dc45"],mm:9,p:1,d(x,W,a,b,c){x.fillStyle=c;x.fillRect(W/2,0,W/2,W/2);x.fillStyle=b;x.fillRect(0,W/2,W/2,W/2);x.fillStyle=c;x.globalAlpha=.55;x.fillRect(W/2,W/2,W/2,W/2);x.globalAlpha=1}},
@@ -36,11 +37,14 @@ const Frame3D=(()=>{
   const lin=h=>new THREE.Color(h).convertSRGBToLinear();
   const plastic=(h,map)=>new THREE.MeshPhysicalMaterial({color:map?0xffffff:lin(h),map:map||null,roughness:.5,clearcoat:.3,clearcoatRoughness:.35,side:THREE.DoubleSide,envMapIntensity:.62});
   /* контуры рамки: inn край окна, out наружный край */
-  function geo(f,size){const N=960,[W,H]=size,deco=f.word||f.orn,band=(f.shape==="puffy"?17:14)+(deco?5:0),inn=path(W-4,H-4,2,N);let out;const O=path(W-4+2*band,H-4+2*band,f.shape==="flat"?5:band*.9,N),k=l=>Math.round(O.len/l/4)*4,mod=fn=>O.map((q,i)=>{const d=fn(i/N);return[q[0]+q[2]*d,q[1]+q[3]*d]});
+  function geo(f,size){const N=960,[W,H]=size,deco=f.word||f.orn||f.kstyle,band=(f.shape==="puffy"?17:14)+(deco?5:0),inn=path(W-4,H-4,2,N);let out;const O=path(W-4+2*band,H-4+2*band,f.shape==="flat"?5:band*.9,N),k=l=>Math.round(O.len/l/4)*4,mod=fn=>O.map((q,i)=>{const d=fn(i/N);return[q[0]+q[2]*d,q[1]+q[3]*d]});
     if(f.shape==="wave"){const n=k(19);out=mod(u=>2.9*Math.cos(u*n*2*Math.PI))}
     else if(f.shape==="scallop"){const n=k(14);out=mod(u=>5.4*Math.pow(Math.abs(Math.cos(u*n*Math.PI)),.6)-2)}
     else if(f.shape==="cloud"){const n=k(30);out=mod(u=>7*Math.pow(Math.abs(Math.cos(u*n*Math.PI)),.7)-1.5)}
     else if(f.shape==="stamp"){const n=k(8.5);out=mod(u=>{const q=((u*n)%1-.5)/.27;return 1-3*Math.sqrt(Math.max(0,1-q*q))})}
+    else if(f.shape==="dance"){const w=W-4+2*band,h=H-4+2*band,m=Math.max(2,Math.round(h/40)),n=Math.max(1,Math.round(w/75)),A=4.2,sg=k=>k%2?-1:1;out=O.map(q=>{const a=q[2]*q[2],d=A*(a*sg(m)*Math.cos(2*Math.PI*m*q[1]/h)+(1-a)*sg(n)*Math.cos(2*Math.PI*n*q[0]/w));return[q[0]+q[2]*d,q[1]+q[3]*d]})}
+    else if(f.shape==="cookie"){/* круги вдоль края, по углам крупнее: наружу идём до самого дальнего круга */const a=W/2+1,b=H/2+1,R=band*.98,r=band*.66,C=[[a,b,R],[-a,b,R],[a,-b,R],[-a,-b,R]];for(const[L,v]of[[a,0],[b,1]]){const l=2*(L-R*.62),n=Math.max(1,Math.round(l/(r*1.75)));for(let i=0;i<n;i++){const t=-l/2+l*(i+.5)/n,k=l/n*.56;for(const g of[-1,1])C.push(v?[g*(a+band*.3),t,k]:[t,g*(b+band*.3),k])}}
+      out=path(W-4,H-4,8,N).map(q=>{let d=band*.45;for(const c of C){const x=q[0]-c[0],y=q[1]-c[1],B=x*q[2]+y*q[3],D=B*B-(x*x+y*y-c[2]*c[2]);if(D>0)d=Math.max(d,-B+Math.sqrt(D))}return[q[0]+q[2]*d,q[1]+q[3]*d]})}
     else if(f.shape==="star"||f.shape==="petal"){const R=Math.hypot(W/2-2,H/2-2)+7;out=inn.map(q=>{const t=Math.atan2(q[0],q[1]),r=f.shape==="star"?R+22*Math.pow(.5+.5*Math.cos(5*t),1.25):R+17*Math.pow(Math.abs(Math.cos(3*t)),.65);return[r*Math.sin(t),r*Math.cos(t)]})}
     else out=O;
     let bx=0,by=0;out.forEach(q=>{bx=Math.max(bx,Math.abs(q[0]));by=Math.max(by,Math.abs(q[1]))});return{W,H,band,inn,out,bw:bx*2,bh:by*2}}
@@ -51,10 +55,12 @@ const Frame3D=(()=>{
   /* лицо рамки одной картинкой: узор, окантовка, украшения, надпись. Ось y вверх, единицы мм */
   function face(f,G,ppm=8){const c=document.createElement("canvas"),x=c.getContext("2d"),{W,H,band,inn,bw,bh}=G;c.width=Math.round(bw*ppm);c.height=Math.round(bh*ppm);x.setTransform(ppm,0,0,-ppm,c.width/2,c.height/2);x.fillStyle=f.color;x.fillRect(-bw/2,-bh/2,bw,bh);
     if(f.tile){const P=PATS[f.pat],w=P.mm,h=w*f.tile.height/f.tile.width,ni=Math.ceil(bw/2/w)+1,nj=Math.ceil(bh/2/h)+1;for(let i=-ni;i<ni;i++)for(let j=-nj;j<nj;j++){x.save();x.translate(i*w,j*h);if(!P.p){if(i&1){x.translate(w,0);x.scale(-1,1)}if(j&1){x.translate(0,h);x.scale(1,-1)}}x.translate(0,h);x.scale(1,-1);x.drawImage(f.tile,-.03,-.03,w+.06,h+.06);x.restore()}}
-    if(f.kant){trace(x,inn);x.lineJoin="miter";x.strokeStyle=f.kant;x.lineWidth=6.4;x.stroke()}
+    if(f.kant){trace(x,inn);x.lineJoin="miter";x.strokeStyle=f.kant;x.lineWidth=6.4;if(f.kstyle)x.lineWidth=11;x.stroke();if(f.kstyle){/* окантовка из плиточек со швами */const w=W/2-2,h=H/2-2,q=5.5;x.strokeStyle="#fff6e6";x.lineWidth=.55;const ln=(a,b,c,d)=>{x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()};for(const g of[-1,1]){const nx=Math.round(2*w/6.5),ny=Math.round(2*h/6.5);for(let i=0;i<=nx;i++)ln(-w+2*w*i/nx,g*h,-w+2*w*i/nx,g*(h+q));for(let i=0;i<=ny;i++)ln(g*w,-h+2*h*i/ny,g*(w+q),-h+2*h*i/ny);for(const e of[-1,1])ln(g*w,e*h,g*(w+q),e*(h+q))}}}
+    if(f.rim){trace(x,G.out);x.lineJoin="round";x.strokeStyle=f.rim;x.lineWidth=5.5;x.stroke()}
     const oc=f.ornc||"#fbfaf7",mx=W/2-2+band/2+(f.kant?1:0),my=H/2-2+band/2+(f.kant?1:0),rad=f.shape==="star"||f.shape==="petal",cor=rad?Array.from({length:f.shape==="star"?5:6},(_,i,n=f.shape==="star"?5:6)=>{const t=i/n*2*Math.PI,r=Math.hypot(W/2-2,H/2-2)+(n===5?17:11);return[r*Math.sin(t),r*Math.cos(t)]}):[[-mx,my],[mx,my],[mx,-my],[-mx,-my]];
     if(f.orn==="flowers")cor.forEach(q=>flower(x,q[0],q[1],5.4,oc,f.kant||"#e8602c"));
     if(f.orn==="stars"){cor.forEach((q,i)=>star5(x,q[0],q[1],i%2?6.6:5,oc,.2-i*.13));if(!rad)[[-mx,my*.32],[mx,-my*.28]].forEach((q,i)=>star5(x,q[0],q[1],3.4,oc,i))}
+    if(f.orn==="sparks"){const sp=(a,b,r)=>{x.fillStyle=oc;x.beginPath();for(let i=0;i<8;i++){const o=i*Math.PI/4,q=i%2?r*.2:r;x.lineTo(a+q*Math.sin(o),b+q*Math.cos(o))}x.fill()},e=f.kstyle?1.8:0,X=mx+e,Y=my+e,n=Math.max(1,Math.round(H/45));for(let i=0;i<=n;i++)for(const g of[-1,1])sp(g*X,-Y+2*Y*i/n,3.3);if(W>60)for(const g of[-1,1])sp(0,g*Y,3.3)}
     if(f.orn==="hearts"){cor.forEach(q=>heart(x,q[0],q[1],4.8,oc));if(!rad)[[-mx,0],[mx,0]].forEach(q=>heart(x,q[0],q[1],3.4,oc))}
     if(f.orn==="ribbon"){x.lineCap=x.lineJoin="round";for(const s of[-1,1]){for(const[lw,co]of[[3.1,"rgba(50,5,10,.55)"],[2.3,oc]]){x.strokeStyle=co;x.lineWidth=lw;x.beginPath();const L=2*my*.86,n=60;x.moveTo(s*4,my+1);x.bezierCurveTo(s*mx*.45,my+5,s*(mx-3),my+4,s*mx,my-4);for(let i=0;i<=n;i++){const t=i/n;x.lineTo(s*(mx+2.1*Math.sin(t*L/13*Math.PI*.55)),my-4-t*L)}x.stroke()}}
       for(const[g,co]of[[.45,"rgba(50,5,10,.55)"],[0,oc]]){x.fillStyle=x.strokeStyle=co;for(const s of[-1,1]){x.lineWidth=2+g*2;x.beginPath();x.moveTo(0,my+1);x.bezierCurveTo(s*5,my+8,s*14,my+7,s*13,my+1.5);x.bezierCurveTo(s*12,my-3,s*5,my-1,0,my+1);x.stroke()}x.beginPath();x.ellipse(0,my+1,2.1+g,2.4+g,0,0,7);x.fill()}}
@@ -74,15 +80,48 @@ const Frame3D=(()=>{
   function draw(){const w=box.clientWidth,h=box.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;const t=Math.tan(12*Math.PI/180);dist=Math.max(bh*1.22/2/t,bw*1.24/2/t/cam.aspect);cam.position.set(0,0,dist);cam.updateProjectionMatrix();cam.lookAt(0,0,0);root.rotation.set(rx,ry,0);ren.render(scene,cam)}
   const add=(g,m,p=root)=>{const o=new THREE.Mesh(g,m);o.castShadow=o.receiveShadow=true;p.add(o);return o};
   /* f:{shape,color,pat,pcolor,special}, print: canvas, size:[мм,мм], hole: canvas для круглого выреза */
-  function build(f,print,size,round){root.traverse(o=>{o.geometry&&o.geometry.dispose()});root.clear();texs.forEach(t=>t.dispose());texs=[];const N=960,photo=c=>{const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;texs.push(t);return new THREE.MeshBasicMaterial({map:t,toneMapped:false})};
+  function build(f,print,size,round){f={slots:[],...f};root.traverse(o=>{o.geometry&&o.geometry.dispose()});root.clear();root.position.set(0,0,0);texs.forEach(t=>t.dispose());texs=[];const N=960,photo=c=>{const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;texs.push(t);return new THREE.MeshBasicMaterial({map:t,toneMapped:false})};
     if(f.special==="tomato"){tomato(f,photo(round[0]),0);bw=112;bh=114;need=true;return}
     /* гроздь: три кольца касаются друг друга внахлёст на 2 мм, чтобы печатались одной деталью */
     if(f.special==="trio"){[[5.5,62],[-56.5,-26.5],[51,-36]].forEach((p,i)=>tomato(f,photo(round[i]),i).position.set(p[0]+2.7,p[1]-13,0));bw=222;bh=212;need=true;return}
-    const pm=photo(print);
-    const G=geo(f,size),{W,H,inn,out}=G,t=new THREE.CanvasTexture(face(f,G));t.encoding=THREE.sRGBEncoding;t.anisotropy=8;t.repeat.set(1/G.bw,1/G.bh);t.offset.set(.5,.5);texs.push(t);
-    add(loft(inn,out,f.shape==="puffy"?puffRows(12):flatRows(9,1.8),1),plastic(f.color,t));
-    add(new THREE.PlaneGeometry(W,H),pm).position.z=4;const bk=add(new THREE.BoxGeometry(W,H,2),plastic(f.color));bk.position.z=1;
-    bw=G.bw;bh=G.bh;need=true}
+    if(SPECIAL[f.special]){SPECIAL[f.special](f,round.map(photo));need=true;return}
+    const pm=photo(print),[W,H]=size;let hb;
+    if(f.shape==="beads"||f.shape==="tube"){const g=gloss(f.color);
+      if(f.shape==="beads"){const P=path(W+7,H+7,3,2400),n=Math.round(P.len/11.6/2)*2,B=new THREE.SphereGeometry(6.7,36,24);for(let i=0;i<n;i++){const q=P[Math.round(i/n*P.length)%P.length],m=add(B,g);m.position.set(q[0],q[1],6);m.scale.set(1,1,.92)}bw=W+21;bh=H+21}
+      else{const P=path(W+9,H+9,13,720),n=Math.round(P.len/27/4)*4,C=P.map((q,i)=>{const d=3.1*Math.cos(i/P.length*n*2*Math.PI);return new THREE.Vector3(q[0]+q[2]*d,q[1]+q[3]*d,6.6)}).filter((_,i)=>i%3===0);add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(C,true),720,6.6,28,true),g);bw=W+30;bh=H+30}
+      const bk=add(new THREE.BoxGeometry(W+5,H+5,3),plastic(f.color));bk.position.z=1.5;add(new THREE.PlaneGeometry(W,H),pm).position.z=3.2;hb=bh}
+    else{const G=geo(f,size),{inn,out}=G,t=new THREE.CanvasTexture(face(f,G));t.encoding=THREE.sRGBEncoding;t.anisotropy=8;t.repeat.set(1/G.bw,1/G.bh);t.offset.set(.5,.5);texs.push(t);const mt=plastic(f.color,t);
+      if(f.win){/* окошки: овал или сердце на каждый кадр, вокруг выпуклое кружево */const holes=windows(f,size);add(ext(out,holes.map(h=>h.p),6.5,1.2),[mt,plastic(f.color)]);holes.forEach(h=>lace(h,f.lace||f.color,8.4,f.color))}
+      else add(loft(inn,out,f.shape==="puffy"?puffRows(12):flatRows(9,1.8),1),mt);
+      add(new THREE.PlaneGeometry(W,H),pm).position.z=f.win?.1:4;const bk=add(new THREE.BoxGeometry(W,H,2),plastic(f.color));bk.position.z=f.win?-1.2:1;bw=G.bw;bh=G.bh;hb=G.bh;
+      if(f.studs){const B=band(G),P=path(W-4+B,H-4+B,6,1200),n=Math.max(8,Math.round(P.len/30/2)*2),g=new THREE.CylinderGeometry(2.5,2.7,2.4,28);g.rotateX(Math.PI/2);const m=gloss(f.studs);for(let i=0;i<n;i++){const q=P[Math.round((i+.5)/n*P.length)%P.length];add(g,m).position.set(q[0],q[1],10)}}}
+    if(f.stand){/* подставка: брусок с пазом, рамка стоит в нём */const w=Math.min(bw*.92,bw-4),b=add(ext(path(w,34,8,200),[],11,2),gloss(f.stand,.5));b.rotation.x=-Math.PI/2;b.position.set(0,-hb/2-6,4);root.children.forEach(o=>o.position.y+=6);bh+=14}
+    need=true}
+  const band=G=>G.band,gloss=(h,r=.22)=>new THREE.MeshPhysicalMaterial({color:lin(h).multiplyScalar(.9),roughness:r,clearcoat:r<.4?.9:.2,clearcoatRoughness:.12,envMapIntensity:.62});
+  const shp=p=>new THREE.Shape(p.map(q=>new THREE.Vector2(q[0],q[1]))),hol=p=>new THREE.Path(p.map(q=>new THREE.Vector2(q[0],q[1])));
+  function ext(out,holes,d,b){const S=shp(out);holes.forEach(h=>S.holes.push(hol(h)));return new THREE.ExtrudeGeometry(S,{depth:d,bevelEnabled:!!b,bevelThickness:b,bevelSize:b,bevelOffset:-b,bevelSegments:4,curveSegments:6})}
+  const HN=(()=>{/* точки ровно по длине, иначе у острого кончика ломается фаска */const h=[...Array(4000)].map((_,i)=>{const t=i/4000*2*Math.PI;return[Math.sin(t)**3,(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)+2.55)/14.6]}),d=h.map((p,i)=>{const q=h[(i+1)%4000];return Math.hypot(p[0]-q[0],p[1]-q[1])}),L=d.reduce((a,b)=>a+b),o=[];let c=0,j=0;for(let i=0;i<150;i++){const t=L*i/150;while(c+d[j]<t&&j<3999){c+=d[j];j++}o.push(h[j])}return o})();
+  const heartP=(x,y,a,b)=>HN.map(q=>[x+q[0]*a,y+q[1]*b]),ovalP=(x,y,a,b,n=180)=>[...Array(n)].map((_,i)=>{const t=i/n*2*Math.PI;return[x+a*Math.sin(t),y+b*Math.cos(t)]});
+  /* окошки стоят там же, где кадры на снимке */
+  function windows(f,[W,H]){const S=f.slots.length?f.slots:[{x:0,y:0,w:W,h:H}],one=S.length<2;return S.map(s=>{const x=s.x+s.w/2-W/2,y=H/2-s.y-s.h/2,m=one?5:1.6,a=Math.min(s.w,W-6)/2-m,b=Math.min(s.h,H-6)/2-m;if(f.win==="oval")return{x,y,a,b,k:"oval",p:ovalP(x,y,a,b)};const q=Math.min(a,b*(one?1.05:1.25));return{x,y,a:q,b:Math.min(b,q*1.02),k:"heart",p:heartP(x,y,q,Math.min(b,q*1.02))}})}
+  function along(p){let L=0;const D=p.map((a,i)=>{const b=p[(i+1)%p.length],d=Math.hypot(a[0]-b[0],a[1]-b[1]);L+=d;return d});return{L,at(t){t=(t%1+1)%1*L;let i=0;while(t>D[i]&&i<p.length-1){t-=D[i];i++}const a=p[i],b=p[(i+1)%p.length],f=t/D[i],l=D[i]||1;return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,-(b[1]-a[1])/l,(b[0]-a[0])/l]}}}
+  /* кружево: круги вдоль края окошка, наружный контур ищем лучами из центра, поэтому у сердца он не перекручивается */
+  function lace(h,col,z,base){const A=along(h.p),big=Math.min(h.a,h.b)>24,r=big?5.4:2.3,n=Math.round(A.L/(big?8.6:3.8)),C=[...Array(n)].map((_,i)=>{const q=A.at(i/n);return[q[0]+q[2]*r*.75,q[1]+q[3]*r*.75]}),/* край сердца с запасом: острый кончик не должен вылезать за кружево */E=[...C.map(c=>[...c,r]),...h.p.map(q=>[q[0],q[1],r*.45])],out=[...Array(720)].map((_,i)=>{const t=i/720*2*Math.PI,dx=Math.sin(t),dy=Math.cos(t);let d=0;for(const c of E){const X=c[0]-h.x,Y=c[1]-h.y,B=X*dx+Y*dy,D=B*B-(X*X+Y*Y-c[2]*c[2]);if(D>0)d=Math.max(d,B+Math.sqrt(D))}return[h.x+dx*d,h.y+dy*d]}),hs=[];
+    if(big)for(const c of C){const l=Math.hypot(c[0]-h.x,c[1]-h.y)||1;const q=[c[0]+(c[0]-h.x)/l*.7,c[1]+(c[1]-h.y)/l*.7];if(!(h.k==="heart"&&Math.abs(q[0]-h.x)<5&&q[1]>h.y)&&h.p.every(k=>Math.hypot(k[0]-q[0],k[1]-q[1])>2.4)&&hs.every(k=>Math.hypot(k[0]-q[0],k[1]-q[1])>5.4))hs.push(q)}
+    if(h.k==="heart"&&hs.length){/* у сердца дырочки ставим кружками цвета рамки: сквозные ломали сетку у выемки */const g=new THREE.CircleGeometry(1.5,24),m=plastic(base);hs.splice(0).forEach(q=>add(g,m).position.set(q[0],q[1],z+2.85))}
+    add(ext(out,[h.p.map(q=>[h.x+(q[0]-h.x)*1.004,h.y+(q[1]-h.y)*1.004]),...hs.map(q=>ovalP(q[0],q[1],1.55,1.55,20))],big?2.4:1.4,.4),gloss(col,.38)).position.z=z}
+  const cord=(P,r,m)=>add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map(p=>new THREE.Vector3(...p))),50,r,12),m);
+  function flatTex(w,h,fn){const c=document.createElement("canvas"),x=c.getContext("2d");c.width=w*7;c.height=h*7;x.setTransform(7,0,0,-7,c.width/2,c.height/2);fn(x);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;t.repeat.set(1/w,1/h);t.offset.set(.5,.5);texs.push(t);return t}
+  const scal=(w,h,A,step)=>{const P=path(w,h,4,1200),n=Math.round(P.len/step/2)*2;return P.map((q,i)=>{const d=A*Math.pow(Math.abs(Math.cos(i/P.length*n*Math.PI)),.6);return[q[0]+q[2]*d,q[1]+q[3]*d]})};
+  /* особые рамки со своим размером снимка */
+  const SPECIAL={
+    quilt(f,[ph]){const a=40,L=92,v=43,o=[[0,L-v],[a,L],[a,a],[L,a],[L-v,0],[L,-a],[a,-a],[a,-L],[0,-L+v],[-a,-L],[-a,-a],[-L,-a],[-L+v,0],[-L,a],[-a,a],[-a,L]],t=flatTex(190,190,x=>{x.fillStyle=f.color;x.fillRect(-95,-95,190,190);x.fillStyle=f.pcolor;for(let i=-5;i<5;i++)x.fillRect(i*20,-95,10,190)});
+      add(ext(o,[ovalP(0,L-v-6,2,2,28)],5,1),[plastic(f.color,t),plastic(f.color)]);add(ext(scal(56,70,3.4,8.5),[path(43,57,1.5,120)],3.4,.8),gloss(f.kant||"#7a0713",.4)).position.z=6.4;add(new THREE.PlaneGeometry(45,60),ph).position.z=7;const m=plastic("#f1e7d2");for(const g of[-1,1])cord([[g*.4,L-v-6,8],[g*2.2,L-v-2,9],[g*3.4,L-6,7],[g*1.6,L+13,5],[0,L+17,5]],.9,m);bw=190;bh=206},
+    ring(f,[ph]){const n=28,t=flatTex(132,132,x=>{for(let i=0;i<n;i++){x.fillStyle=i%2?f.color:f.pcolor;x.beginPath();x.moveTo(0,0);x.arc(0,0,80,i/n*2*Math.PI,(i+1)/n*2*Math.PI+.01);x.fill()}});add(ext(ovalP(0,0,63,63),[ovalP(0,0,43,43)],13,1.4),[plastic(f.color,t),plastic(f.pcolor)]);add(new THREE.CircleGeometry(44,96),ph).position.z=5;const bk=add(new THREE.CircleGeometry(50,64),plastic(f.color));bk.position.z=.5;for(const g of[-1,1])add(new THREE.SphereGeometry(8.6,40,28),gloss(f.kant||"#94c4ee")).position.set(g*39,-58,8);bw=132;bh=140},
+    egg(f,[ph]){const o=[...Array(260)].map((_,i)=>{const t=i/260*2*Math.PI,c=Math.cos(t);return[Math.sin(t)*(53-5*c),c*63]}),wv=k=>{const P=path(58+k,70+k,9,480),n=10;return P.map((q,i)=>{const d=2.1*Math.cos(i/P.length*n*2*Math.PI);return[q[0]+q[2]*d,q[1]+q[3]*d]})};
+      add(ext(o,[wv(0)],10,4),plastic(f.color));add(ext(wv(-.5),[path(46,58,2,120)],5,.6),gloss(f.pcolor,.4)).position.z=9;add(new THREE.PlaneGeometry(47,59),ph).position.z=11;const tr=add(new THREE.TorusGeometry(5.4,2,18,40),gloss(f.color));tr.position.set(0,66.5,7);[[-26,-49],[26,-49]].forEach(([x,y],i)=>{const m=add(ext(heartP(0,0,4.4,4.4),[],1.6,.8),gloss(f.pcolor));m.position.set(x,y+1,12.5);m.rotation.z=i?.35:-.35});bw=112;bh=146},
+    locket(f,P){[-1,1].forEach((g,i)=>{const G=new THREE.Group();root.add(G);G.position.set(g*49,g*-1.5,0);G.rotation.z=g*-.13;const R=46;add(ext(heartP(0,0,R,R),[heartP(0,-.2,R*.76,R*.76)],7,1.8),gloss(f.color),G);add(ext(heartP(0,0,R*.9,R*.9),[heartP(0,0,R*.84,R*.84)],1.2,.6),gloss(f.pcolor),G).position.z=9.6;const sg=new THREE.ShapeGeometry(shp(heartP(0,0,R*.8,R*.8))),m=P[i];m.map.repeat.set(1/(R*1.56),1/(R*1.56));m.map.offset.set(.5,.46);add(sg,m,G).position.z=3;add(ext(heartP(0,0,R*.86,R*.86),[],1,0),plastic(f.color),G).position.z=.4});
+      for(const y of[17,8]){const c=add(new THREE.CylinderGeometry(3.4,3.4,7.4,28),gloss(y>10?f.pcolor:f.color));c.position.set(0,y,6)}const t=add(new THREE.TorusGeometry(5.6,1.8,18,40),gloss(f.pcolor));t.position.set(51,43,5);bw=196;bh=112}};
   /* томат: глянцевое кольцо-бублик, сверху лежит звёздочка из чашелистиков. R0 радиус оси кольца, q радиус трубки */
   function tomato(f,pm,kind){const R0=46,q=9,g=new THREE.Group();root.add(g);
     const skin=new THREE.MeshPhysicalMaterial({color:lin(f.color).multiplyScalar(.78),roughness:.24,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:.62});add(new THREE.TorusGeometry(R0,q,72,240),skin,g).position.z=q;
@@ -97,5 +136,5 @@ const Frame3D=(()=>{
       for(let j=0;j<m;j++)for(let k=0;k<e;k++){const b=j*(e+1)+k;I.push(b,b+1,b+e+1,b+1,b+e+2,b+e+1)}const G=new THREE.BufferGeometry();G.setAttribute("position",new THREE.Float32BufferAttribute(V,3));G.setIndex(I);G.computeVertexNormals();add(G,gm,g)});
     const nub=add(new THREE.SphereGeometry(1,24,16),gm,g);nub.position.set(...on(0,V0,.7));nub.scale.set(2.3,2.3,1.6);
     return g}
-  return{init,build,thumb,front(){rx=0;ry=0;need=true},snap(w,h,a,b){rx=a;ry=b;draw();return ren.domElement.toDataURL("image/png")}}
+  return{init,build,thumb,front(){rx=0;ry=0;need=true},snap(w,h,a,b){rx=a;ry=b;ren.setPixelRatio(1);draw();return ren.domElement.toDataURL("image/png")}}
 })();
