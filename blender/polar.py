@@ -2,7 +2,7 @@ from lib import *
 INT='inter-cyrillic-400-normal.ttf'
 s=reset();world('#14100e','#fff3e4',.6,1.4,1.7)
 cream=grain(mat('cr','#efe5cf',.42,coat=.15,coatr=.3),900,.0006,.4);blk=grain(mat('blk','#0d0c0c',.45,coat=.2),900,.0008,.5);gl=mat('gl','#08080a',.05,coat=1,coatr=.02);chrome=mat('chrome','#ececec',.08,1);red=mat('red','#c8121c',.2,coat=1,coatr=.05);dark=mat('d','#020202',1);ink=mat('i','#7a0b12',.6)
-q=quad(6,6,tiled('dots',D+'r/dots.png',22),0,1.0,0)
+q=quad(12,12,tiled('dots',D+'r/dots.png',44),0,1.0,0)
 Z=.62
 # корпус: нижний блок + верх
 rbox(1.34,.52,.95,.1,cream,0,.1,Z-.36,.035,seg=8);rbox(1.26,.98,.8,.17,cream,0,.18,Z+.12,.05,seg=8)

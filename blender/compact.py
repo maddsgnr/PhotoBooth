@@ -36,5 +36,4 @@ def pose(t):
 if 'test' in sys.argv:
     for t in(0,.4,1):pose(t);render(f'comp_t{int(t*10)}',360,640,20)
 else:
-    pose(0);render('comp_front',864,1536,48);pose(1);render('comp_back',864,1536,48)
-    for i in range(1,14):pose(i/14);render(f'comp{i:02d}',504,896,20)
+    pose(int(sys.argv[1]=='back'));render('comp_'+sys.argv[1],864,1536,48)

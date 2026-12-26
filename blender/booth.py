@@ -6,7 +6,7 @@ def build():
     wall=grain(mat('wall','#b3121a',.55,spec=.3),60,.002,.25);floor=mat('floor','#3c0a0d',.16,coat=.4);inner=mat('inner','#d6d0c4',.7);cream=mat('cream','#f3ecdd',.4,coat=.3)
     vel=mat('velvet','#7d0710',.85,sheen=.9,sheenr=.35,sheenc='#ff5a5a');grain(vel,900,.0006,.35)
     lampm=mat('lamp','#ffffff',.5,em=9,emc='#fff0d8')
-    box(14,.1,8,wall,0,.52,3.9);box(14,8,.1,floor,0,-3.4,-.05);box(14,.03,.12,mat('pl','#5c080d',.4),0,.46,.06)
+    box(30,.1,8,wall,0,.52,3.9);box(30,8,.1,floor,0,-3.4,-.05);box(30,.03,.12,mat('pl','#5c080d',.4),0,.46,.06)
     W,H,Dp=1.56,1.96,.84;F=-Dp/2  # перед корпуса y=F
     # оболочка
     box(W,.02,H,steel,0,Dp/2-.01,H/2+.05);box(.02,Dp,H,steel,-W/2+.01,0,H/2+.05);box(.02,Dp,H,steel,W/2-.01,0,H/2+.05)
@@ -54,8 +54,10 @@ if __name__=='__main__':
     if m=='hero':
         c.data.lens=36*(7.4+k['F'])/1.95;render('hero',864,1536,48)
         print('POCKET',project((k['cx'],k['F'],k['cz'])))
+    if m=='home':
+        c.data.shift_x=-.2;render('home',864,1536,48)
     if m=='seq':
         N=20;tx,ty,tz=k['curt']
-        for i in range(1,N+1):
+        for i in range(int(sys.argv[2]),int(sys.argv[3])+1):
             t=i/N;w=1.95*(0.27/1.95)**t;d=LN*w/36;e=(1.95-w)/(1.95-.27)
             x=tx*e;z=1.36+(tz-1.36)*e;aim(c,(x,k['F']-d+(-.05)*e,z+.09*(1-e)),(x,k['F'],z));render(f'seq{i:02d}',504,896,20)

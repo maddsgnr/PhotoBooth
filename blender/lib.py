@@ -112,8 +112,15 @@ def cam(loc,at,lens=50,ortho=None):
     if ortho:c.type='ORTHO';c.ortho_scale=ortho;c.sensor_fit='HORIZONTAL'
     o=bpy.data.objects.new('cam',c);bpy.context.scene.collection.objects.link(o);aim(o,loc,at);bpy.context.scene.camera=o;return o
 def aim(o,loc,at):o.location=loc;o.rotation_euler=(Vector(at)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
+import os
+WIDE=os.environ.get('WIDE')
 def render(name,w,h,spp,alpha=False,q=None):
-    s=bpy.context.scene;s.render.resolution_x=w;s.render.resolution_y=h;s.render.resolution_percentage=100;s.cycles.samples=spp;s.render.film_transparent=alpha
+    s=bpy.context.scene
+    if WIDE:
+        c=s.camera
+        if not c.get('w'):c.data.lens*=(9/16)/(16/9);c['w']=1
+        big=h>1000;h=int((1440 if big else 800)*float(WIDE));w=round(h*16/9/2)*2;name='w_'+name;spp=max(12,int(spp*float(os.environ.get('SPP','1'))));s.cycles.adaptive_threshold=.05
+    s.render.resolution_x=w;s.render.resolution_y=h;s.render.resolution_percentage=100;s.cycles.samples=spp;s.render.film_transparent=alpha
     f=s.render.image_settings;f.file_format='PNG';f.color_mode='RGBA' if alpha else 'RGB';s.render.filepath=D+'r/'+name+'.png';t=time.time();bpy.ops.render.render(write_still=True);print('##',name,round(time.time()-t,1),flush=True)
 def project(p):
     from bpy_extras.object_utils import world_to_camera_view as f

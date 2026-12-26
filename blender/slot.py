@@ -5,7 +5,7 @@ steel=brushed('steel','#cbc8c3',.2,(1,1,90),smudge=.05);back=brushed('back','#8f
 redp=grain(mat('redp','#b8121a',.36,coat=.35,coatr=.25),500,.0004,.5)
 # единицы: 1 = 10 см. кадр 1.35 x 2.4
 PW,PH,CZ=.72,1.78,-.16
-extr(rrpts(4,4,.01),[rrpts(PW,PH,.02,8,0,CZ)],.03,redp,0,.015,0,.001,2)
+extr(rrpts(8,4,.01),[rrpts(PW,PH,.02,8,0,CZ)],.03,redp,0,.015,0,.001,2)
 extr(rrpts(PW+.2,PH+.2,.035,10,0,CZ),[rrpts(PW,PH,.02,8,0,CZ)],.05,chrome,0,-.022,0,.02,8)
 extr(rrpts(PW+.03,PH+.03,.022,8,0,CZ),[rrpts(PW-.012,PH-.012,.018,8,0,CZ)],.012,chrome,0,-.012,0,.004,4)
 box(PW+.1,.02,PH+.1,back,0,.42,CZ)
