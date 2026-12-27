@@ -301,12 +301,12 @@ function miniPane(){
     for(const [i,b] of [...group.children].entries()){
       const k=Object.keys(Workshop.charms)[i],icon=document.createElement("canvas");
       icon.width=icon.height=84;icon.style.cssText="width:32px;height:32px;vertical-align:middle;margin-right:5px";
-      // Small orthographic thumbnails from the same five sculpted parts.
+      // Small orthographic thumbnails from the same sculpted parts.
       const show=({p,color})=>{
         if(!icon.isConnected)return;
         const x=icon.getContext('2d'),pal=Workshop.palette(k);
         x.translate(42,k==='smile'||k==='berry'||k==='heart'?47:42);x.scale(2.12,-2.12);
-        for(let id=0;id<3;id++){
+        for(let id=0;id<pal.length;id++){
           x.fillStyle=pal[id];
           for(let a=0;a<color.length;a++)if(color[a]===id)x.fillRect(p[3*a]-.45,p[3*a+1]-.45,.9,.9);
         }

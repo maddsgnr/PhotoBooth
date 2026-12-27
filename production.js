@@ -1,11 +1,13 @@
 // Dimensions in mm. Miniatures use indexed meshes.
 globalThis.Workshop = (() => {
-  const charms={smile:"Смайлик",berry:"Клубника",heart:"Сердце",lobster:"Лобстер",dog:"Такса"};
-  const colors={smile:"#ffcb16",berry:"#ed352c",heart:"#d51c37",lobster:"#de3024",dog:"#b9612e"};
+  const charms={smile:"Смайлик",berry:"Клубника",heart:"Сердце",lobster:"Лобстер",beret:"Такса в берете",sailor:"Такса в тельняшке"};
+  // Keep the original file available for earlier orders only.
+  Object.defineProperty(charms,"dog",{value:"Такса"});
+  const colors={smile:"#ffcb16",berry:"#ed352c",heart:"#d51c37",lobster:"#de3024",dog:"#b9612e",beret:"#a56345",sailor:"#a66c46"};
   // Indexed parts in mm, shared by the viewer and the production export.
   const parts=new Map(),pending=new Map();
   function part(key){
-    if(!['flat','puffy',...Object.keys(charms)].includes(key))throw Error("Неизвестная модель");
+    if(!['flat','puffy','dog',...Object.keys(charms)].includes(key))throw Error("Неизвестная модель");
     if(!pending.has(key))pending.set(key,fetch('mini/'+key+'.bin?v=29').then(async response=>{
       if(!response.ok)throw Error('Модель не загрузилась');
       const buf=await response.arrayBuffer(),[v,t]=new Uint32Array(buf,0,2);
@@ -20,7 +22,7 @@ globalThis.Workshop = (() => {
     }).catch(err=>{pending.delete(key);throw err}));
     return pending.get(key);
   }
-  const palette=k=>[colors[k],({berry:"#26814b",dog:"#682b17"})[k]||"#241614",k==="berry"?"#ffd38a":"#231510"];
+  const palette=k=>k==="beret"?[colors[k],"#572b1c","#301815"]:k==="sailor"?[colors[k],"#44241d","#fff1d6","#7db6db"]:[colors[k],({berry:"#26814b",dog:"#682b17"})[k]||"#241614",k==="berry"?"#ffd38a":"#231510"];
   function facets({n,step,h},emit){
     const pt=(i,z=h[i])=>[(i%n+.5-n/2)*step,(Math.floor(i/n)+.5-n/2)*step,z];
     const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,a[2]+b[2]];

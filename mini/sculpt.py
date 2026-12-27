@@ -130,15 +130,43 @@ def shape(k,x,y,z):
   a=join(a,bevel(dots,z,5.54,.52),.28)
   accent=mx(dots,4.48-z)
  return a,accent,accent2
+from dachshund import design
+def pup(k,x,y,z,D):
+ body,tail,ear,nose,clothes,trim,face=D
+ B=k=='beret'
+ core=join(body,tail,.45)
+ a=bevel(core,z,3.8+.55*(1-np.exp(mn(core,0)*.6)),1.18)
+ a=eye(a,x,y,z,-6.65 if B else -.75,3.53 if B else 5.52,3.2)
+ a=join(a,bevel(clothes,z,5.24 if B else 4.85,.68),.22)
+ if B:a=join(a,bevel(trim,z,4.71,.47),.26)
+ else:a=join(a,bevel(mx(trim,clothes+.38),z,5.18,.32),.14)
+ a=join(a,bevel(ear,z,5.1 if B else 5.37,.91),.22)
+ a=join(a,bevel(nose,z,4.73,.54),.31)
+ a=join(a,mx(bevel(face,z,4.66,.25),2.6-z),.15)
+ c=np.zeros_like(a,dtype='u1')
+ if B:
+  c[(trim<.03)&(z>3.9)]=2
+  c[(ear<.03)&(z>4.33)]=1
+  c[(clothes<.03)&(z>4.75)]=2
+ else:
+  c[(clothes<.03)&(z>4.23)]=2
+  c[(trim<.01)&(clothes<-.32)&(z>4.84)]=3
+  c[(ear<.04)&(z>4.74)]=1
+ c[((nose<.04)&(z>3.3))|((face<.01)&(z>4.21))]=1 if not B else 2
+ return a,c
 def make(k):
  frame=k in ('flat','puffy')
  X,Y=(15,42) if frame else (21,19)
- step=.24 if frame else .26
+ dog=k in ("beret","sailor")
+ step=(.19 if k=="beret" else .18) if dog else .24 if frame else .26
  x=np.arange(-X+.016,X,step,dtype='f');y=np.arange(-Y+.021,Y,step,dtype='f');z=np.arange(-.535,11 if not frame else 5.5,step,dtype='f')
  if frame:
   y=y[abs(y)>22.8];y[abs(y)<27.8]=np.sign(y[abs(y)<27.8])*(abs(y[abs(y)<27.8])-22.8)*5.56
  f=np.empty((len(z),len(y),len(x)),dtype='f')
+ if dog:D=design(k,x[None,:],y[:,None])
  for i in range(0,len(z),6):
+  if dog:
+   f[i:i+6]=pup(k,x[None,None,:],y[None,:,None],z[i:i+6,None,None],D)[0];continue
   f[i:i+6]=shape(k,x[None,None,:],y[None,:,None],z[i:i+6,None,None])[0]
  f=gaussian_filter(f,.49)
  v=vtk.vtkImageData();v.SetDimensions(len(x),len(y),len(z));v.SetSpacing(step,step,step);v.SetOrigin(x[0],y[0],z[0]);v.GetPointData().SetScalars(numpy_to_vtk(f.ravel()))
@@ -153,10 +181,12 @@ def make(k):
  p=(p*750).round().astype('<i2').astype('f')/750
  a,b,c=p[t].transpose(1,0,2);cross=np.cross(b-a,c-a);volume=(cross*a).sum()/6
  if volume<0:t=t[:,::-1]
- _,m1,m2=shape(k,*p.T);col=np.zeros(len(p),dtype='u1')
- if not frame:
+ if dog:col=pup(k,*p.T,design(k,*p.T[:2]))[1]
+ else:_,m1,m2=shape(k,*p.T);col=np.zeros(len(p),dtype='u1')
+ if not frame and not dog:
   col[m1<0]=1
   if isinstance(m2,np.ndarray):col[m2<0]=2
+ assert len(p)<65536
  f=open(k+'.mesh','wb'); f.write(np.array([len(p),len(t)],dtype='<u4').tobytes());f.write(np.round(p*750).astype('<i2').tobytes());f.write(t.astype('<u2').tobytes());f.write(col.tobytes());f.close()
  edges=np.sort(t[:,[0,1,1,2,2,0]].reshape(-1,2),axis=1);edges,cnt=np.unique(edges,axis=0,return_counts=True)
  print(k,len(p),len(t),'vol',volume,'euler',len(p)-len(edges)+len(t),'bad',sum(cnt!=2),'dup',len(p)-len(np.unique(p,axis=0)),'deg',sum(np.linalg.norm(cross,axis=1)<1e-8),p.min(0),p.max(0),flush=True)
