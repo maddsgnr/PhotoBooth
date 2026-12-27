@@ -4,7 +4,7 @@ globalThis.Workshop = (() => {
   const collection={
     "d-bloom2":["Цветок",0,8.36,"F498C5"],
     "d-citron2":["Лимон",0,12.68,"FFE06A"],
-    "d-beret2":["Такса в берете",0,4.35,"A36345 301715 582A1D"],
+    "d-beret":["Такса в берете",-6.65,3.53,"A36345 301715 582A1D"],
     "d-love2":["Сердце",0,9.52,"D51A3C"],
     cray2:["Лобстер",0,14.01,"CF1120"],
     kitty2:["Hello Kitty",0,9.06,"FFFDF8 FFFDF8"],
@@ -14,7 +14,7 @@ globalThis.Workshop = (() => {
     "d-pinkberry":["Розовая клубника",0,10.5,"F796B5 114C39"],
     "d-bloom":["Цветок",0,10.6,"F498C5"],
     "d-citron":["Лимон",-1,12.42,"FFE06A"],
-    "d-beret":["Такса в берете",-6.65,3.53,"A36345 301715 582A1D"],
+    "d-beret2":["Такса в берете",0,4.35,"A36345 301715 582A1D"],
     "d-sailor":["Такса в тельняшке",-.75,5.52,"AC704A 43241A 76B9DE FFF0D7"],
     "d-sun":["Смайлик",0,11.8,"FFD021 291D18"],
     "d-love":["Сердце",5.4,5.85,"D51A3C"],
@@ -25,13 +25,14 @@ globalThis.Workshop = (() => {
   };
   const charms=Object.fromEntries(Object.entries(collection).map(([k,v])=>[k,v[0]]));
   // Archived variants are readable in prior orders only.
-  for(const key of ['d-pinkberry', 'd-sailor', 'd-bloom', 'd-citron', 'd-beret', 'd-love', 'cray', 'kitty', 'lemon'])Object.defineProperty(charms,key,{enumerable:false});
+  for(const key of ['d-pinkberry', 'd-sailor', 'd-bloom', 'd-citron', 'd-beret2', 'd-love', 'cray', 'kitty', 'lemon'])Object.defineProperty(charms,key,{enumerable:false});
   const isFlat=k=>Object.hasOwn(collection,k)&&k.startsWith('d-');
   const pin=k=>collection[k].slice(1,3);
   const palette=k=>collection[k][3].split(" ").map(h=>"#"+h);
   const legacy={smile:"Смайлик",berry:"Клубника",heart:"Сердце",lobster:"Лобстер",beret:"Такса в берете",sailor:"Такса в тельняшке",dog:"Такса"};
   for(const [key,value] of Object.entries(legacy))Object.defineProperty(charms,key,{value});
   const zones=k=>({
+    'd-beret':['Шёрстка','Берет и косынка','Ухо'],
     'd-beret2':['Шёрстка','Берет и косынка','Ухо'],
     'd-strawberry':['Ягода','Листья'],'d-coral':['Основа','Контур'],
     'd-sun':['Основа','Улыбка и глаза'],kitty2:['Кошечка','Бант'],tomato:['Помидор','Листья']
