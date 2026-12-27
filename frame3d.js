@@ -1,5 +1,49 @@
 /* Рамка в 3D: контуры в миллиметрах, один общий способ построения для всех форм */
 "use strict";
+const kittyMasks=new WeakMap();
+function bowMask(p,idx,color){
+  // Area-weighted coverage in model space, independent of local triangle density.
+  const area=new Float32Array(color.length),out=new Float32Array(color);
+  for(let i=0;i<idx.length;i+=3){
+    const a=3*idx[i],b=3*idx[i+1],c=3*idx[i+2];
+    const x=p[b]-p[a],y=p[b+1]-p[a+1],z=p[b+2]-p[a+2];
+    const u=p[c]-p[a],v=p[c+1]-p[a+1],w=p[c+2]-p[a+2];
+    const weight=Math.hypot(y*w-z*v,z*u-x*w,x*v-y*u);
+    area[a/3]+=weight;area[b/3]+=weight;area[c/3]+=weight;
+  }
+  const cells=new Map(),cell=i=>Math.floor(p[i])+64*Math.floor(p[i+1])+4096*Math.floor(p[i+2]);
+  for(let i=0;i<p.length;i+=3){
+    const k=cell(i);
+    if(!cells.has(k))cells.set(k,[]);
+    cells.get(k).push(i);
+  }
+  const near=new Set();
+  for(let i=0;i<idx.length;i+=3){
+    const a=idx[i],b=idx[i+1],c=idx[i+2];
+    if(color[a]===color[b]&&color[a]===color[c])continue;
+    for(const n of [a,b,c])near.add(cell(n*3));
+  }
+  const offsets=[];
+  for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++)offsets.push(x+64*y+4096*z);
+  const band=new Set();
+  for(const k of near)for(const d of offsets)if(cells.has(k+d))band.add(k+d);
+  for(const k of band)for(const i of cells.get(k)){
+    let total=0,bow=0;
+    for(const d of offsets){
+      const list=cells.get(k+d);
+      if(!list)continue;
+      for(const j of list){
+        const r2=(p[i]-p[j])**2+(p[i+1]-p[j+1])**2+(p[i+2]-p[j+2])**2;
+        if(r2>1)continue;
+        const w=area[j/3]*Math.exp(-r2/0.18);
+        total+=w;bow+=w*color[j/3];
+      }
+    }
+    if(total)out[i/3]=bow/total;
+  }
+  return out;
+}
+
 const FRAME_SHAPES=[["flat","Гладкая"],["puffy","Пухлая"],["scallop","Фестоны"],["cloud","Облако"],["beads","Бусины"]];
 const FRAME_COLORS=[["Томатный","#cf1420"],["Оранжевый","#e8602c"],["Вишня","#7a0713"],["Розовый","#f29ab8"],["Пудра","#f3d3cf"],["Сливки","#f4ead3"],["Белый","#fbfaf7"],["Масло","#f7d768"],["Зелёный","#2f7a3a"],["Травяной","#7fb23c"],["Мята","#a8dcc6"],["Небо","#94c4ee"],["Синий","#2446a8"],["Сирень","#bfa9e6"],["Шоколад","#6e3a1c"],["Чёрный","#17130f"]];
 /* узоры: свои цвета (фон, рисунок, третий цвет), размер плитки в мм. p: плитка повторяется сама, иначе отражается на стыках */
@@ -200,6 +244,20 @@ const Frame3D=(()=>{
         for(let i=0;i<color.length;i++)tones[color[i]].toArray(rgb,3*i);
         g.setAttribute("color",new THREE.BufferAttribute(rgb,3));
         const m=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.31,clearcoat:.6,clearcoatRoughness:.16,envMapIntensity:.74});
+        if(key==="kitty2"){
+          if(!kittyMasks.has(color))kittyMasks.set(color,bowMask(p,idx,color));
+          const mask=kittyMasks.get(color);
+          for(let i=0;i<mask.length;i++)rgb[3*i]=mask[i];
+          // Interpolate coverage first, then resolve the two inks at pixel resolution.
+          m.onBeforeCompile=shader=>{
+            shader.uniforms.kittyBase={value:tones[0]};
+            shader.uniforms.kittyBow={value:tones[1]||tones[0]};
+            shader.fragmentShader="uniform vec3 kittyBase, kittyBow;\n"+shader.fragmentShader.replace(
+              "#include <color_fragment>",
+              "float aaBow=clamp(0.55*fwidth(vColor.r),0.012,0.20); diffuseColor.rgb *= mix(kittyBase,kittyBow,smoothstep(0.69-aaBow,0.69+aaBow,vColor.r));"
+            );
+          };
+        }
         const mesh=add(g,m);mesh.position.set(x,y,0);
         if(["kitty2","lemon2","cray2"].includes(key)){
           m.roughness=.36;m.clearcoat=.32;m.clearcoatRoughness=.24;m.envMapIntensity=.58;
