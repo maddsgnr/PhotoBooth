@@ -320,7 +320,7 @@ const Frame3D=(()=>{
           if(f.reverseCharm){mesh.rotation.y=Math.PI;mesh.position.z=3}
         }
       };
-      const cx=f.charm==="d-beret2"?19:16,cy=6;
+      const cx=["d-beret","d-beret2"].includes(f.charm)?19:16,cy=6;
       const [px,py]=Workshop.pin(f.charm);
       shape(f.shape,[f.color],-15,-16);
       shape(f.charm,Workshop.selected(f.charm,f.inks),cx,cy);
