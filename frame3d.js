@@ -75,7 +75,27 @@ const Frame3D=(()=>{
   function draw(){const w=box.clientWidth,h=box.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;const t=Math.tan(12*Math.PI/180);dist=Math.max(bh*1.22/2/t,bw*1.24/2/t/cam.aspect)/zm;cam.position.set(0,0,dist);cam.updateProjectionMatrix();cam.lookAt(0,0,0);root.rotation.set(rx,ry,0);ren.render(scene,cam)}
   const add=(g,m,p=root)=>{const o=new THREE.Mesh(g,m);o.castShadow=o.receiveShadow=true;p.add(o);return o};
   /* f:{shape,color,pat,pcolor,special}, print: canvas, size:[мм,мм], hole: canvas для круглого выреза */
-  function build(f,print,size,round){cur=null;f={slots:[],...f,th:f.th||1,dp:f.dp||1,n:round?round.length:0};last=f;root.traverse(o=>{o.geometry&&o.geometry.dispose()});root.clear();root.position.set(0,0,0);root.scale.set(1,1,f.dp);texs.forEach(t=>t.dispose());texs=[];const N=960,photo=c=>{const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;texs.push(t);return new THREE.MeshBasicMaterial({map:t,toneMapped:false})};
+  function build(f,print,size,round){cur=null;f={slots:[],...f,th:f.th||1,dp:f.dp||1,n:round?round.length:0};last=f;last.sheet=size;root.traverse(o=>{o.geometry&&o.geometry.dispose()});root.clear();root.position.set(0,0,0);root.scale.set(1,1,f.dp);texs.forEach(t=>t.dispose());texs=[];const N=960,photo=c=>{const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;texs.push(t);return new THREE.MeshBasicMaterial({map:t,toneMapped:false})};
+    if(f.mini){
+      const field=Workshop.mini(f.shape,f.charm,"both",174),V=[],C=[];
+      const body=lin(f.color),accent=lin(Workshop.colors[f.charm]),ink=lin("#36232b"),leaf=lin("#329045");
+      Workshop.facets(field,(a,b,c)=>{
+        let color=body;
+        if(a[0]>2){
+          color=accent;
+          if(f.charm==="berry"&&a[2]>5.8)color=leaf;
+          if(f.charm==="smile"&&a[2]>0&&a[2]<3.9&&Math.hypot(a[0]-20,a[1]-12)<8.7)color=ink;
+        }
+        for(const v of [a,b,c]){V.push(...v);C.push(color.r,color.g,color.b)}
+      });
+      const geom=new THREE.BufferGeometry();
+      geom.setAttribute("position",new THREE.Float32BufferAttribute(V,3));
+      geom.setAttribute("color",new THREE.Float32BufferAttribute(C,3));
+      geom.computeVertexNormals();
+      add(geom,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.48}));
+      add(new THREE.PlaneGeometry(20,60),photo(print)).position.set(-13,-3,1.67);
+      bw=67;bh=78;need=true;return;
+    }
     if(f.special==="tomato"){tomato(f,photo(round[0]),0);bw=76+36*f.th;bh=bw+2;need=true;return}
     /* гроздь: три кольца касаются друг друга внахлёст на 2 мм, чтобы печатались одной деталью */
     /* томатов столько, сколько кадров. Столбик не выше 25 см, чтобы рамка ложилась на стол принтера целиком */
@@ -91,7 +111,7 @@ const Frame3D=(()=>{
       else add(loft(inn,out,f.shape==="puffy"?puffRows(12):flatRows(9,1.8),1),[plastic(f.color),mt]);
       add(new THREE.PlaneGeometry(W,H),pm).position.z=f.win?.1:4;const bk=add(new THREE.BoxGeometry(W,H,2),plastic(f.color));bk.position.z=f.win?-1.2:1;bw=G.bw;bh=G.bh;hb=G.bh;
       if(f.studs){const B=band(G),P=path(W-4+B,H-4+B,6,1200),n=Math.max(8,Math.round(P.len/30/2)*2),g=new THREE.CylinderGeometry(2.5,2.7,2.4,28);g.rotateX(Math.PI/2);const m=gloss(f.studs);for(let i=0;i<n;i++){const q=P[Math.round((i+.5)/n*P.length)%P.length];add(g,m).position.set(q[0],q[1],10)}}}
-    if(f.stand){/* подставка: брусок с пазом, рамка стоит в нём */const w=Math.min(bw*.92,bw-4),b=add(ext(path(w,34,8,200),[],11,2),gloss(f.stand,.5));b.rotation.x=-Math.PI/2;b.scale.y=1/f.dp;b.position.set(0,-hb/2-6,4);root.children.forEach(o=>o.position.y+=6);bh+=14}
+    if(f.stand){/* подставка: брусок с пазом, рамка стоит в нём */const w=Math.min(bw*.92,bw-4),b=add(ext(path(w,34,8,200),[],11,2),gloss(f.stand,.5));b.userData.stand=true;b.rotation.x=-Math.PI/2;b.scale.y=1/f.dp;b.position.set(0,-hb/2-6,4);root.children.forEach(o=>o.position.y+=6);bh+=14}
     need=true}
   const band=G=>G.band,gloss=(h,r=.22)=>new THREE.MeshPhysicalMaterial({color:lin(h).multiplyScalar(.9),roughness:r,clearcoat:r<.4?.9:.2,clearcoatRoughness:.12,envMapIntensity:.62});
   const shp=p=>new THREE.Shape(p.map(q=>new THREE.Vector2(q[0],q[1]))),hol=p=>new THREE.Path(p.map(q=>new THREE.Vector2(q[0],q[1])));
@@ -142,20 +162,61 @@ const Frame3D=(()=>{
       for(let j=0;j<m;j++)for(let k=0;k<e;k++){const b=j*(e+1)+k;I.push(b,b+1,b+e+1,b+1,b+e+2,b+e+1)}const G=new THREE.BufferGeometry();G.setAttribute("position",new THREE.Float32BufferAttribute(V,3));G.setIndex(I);G.computeVertexNormals();add(G,gm,g)});
     const nub=add(new THREE.SphereGeometry(1,24,16),gm,g);nub.position.set(...on(0,V0,.7));nub.scale.set(2.3*w,2.3*w,1.6*w);
     return g}
-  /* сколько пластика и времени уйдёт на рамку. Снимаем карту высот сверху: рамка печатается лёжа, всё под поверхностью до стола считаем деталью.
-     Стенка 0,84 мм и по миллиметру сверху и снизу сплошные, внутри заполнение 15%. Скорость и расход на смену цвета прикинуты, их надо сверить со слайсером */
-  let RT=null,DM=null,last=null;const FILL=.15,WALL=.84,SKIN=2,DENS=1.24,GPH=24,PREP=.1,LAYER=.2,SWAP_H=1.3/60,SWAP_G=.4;
-  function measure(){const f=last;if(!ren||!f||(/bear|pig/.test(f.special)&&!(MESH[f.special]&&MESH[f.special].d)))return null;
-    const N=512,sz=Math.max(bw,bh)+16,Z=80;RT=RT||new THREE.WebGLRenderTarget(N,N);DM=DM||new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
+  let RT=null,DM=null,last=null;
+  function surface(){
+    const f=last;
+    if(f?.mini)return Workshop.mini(f.shape,f.charm);
+if(!ren||!f||(/bear|pig/.test(f.special)&&!(MESH[f.special]&&MESH[f.special].d)))return null;
+    const N=448,sz=Math.max(bw,bh)+36,Z=80;RT=RT||new THREE.WebGLRenderTarget(N,N);DM=DM||new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
     const sc=new THREE.Scene(),c=new THREE.OrthographicCamera(-sz/2,sz/2,sz/2,-sz/2,0,Z),hid=[],r=root.rotation.clone(),par=root.parent,col=new THREE.Color(),al=ren.getClearAlpha();ren.getClearColor(col);c.position.z=Z;root.rotation.set(0,0,0);
-    root.traverse(o=>{if(o.isMesh&&o.material&&o.material.isMeshBasicMaterial){o.visible=false;hid.push(o)}});sc.add(root);sc.overrideMaterial=DM;const px=new Uint8Array(N*N*4);
+    root.traverse(o=>{if(o.isMesh&&(o.userData.stand||o.material?.isMeshBasicMaterial)){o.visible=false;hid.push(o)}});sc.add(root);sc.overrideMaterial=DM;const px=new Uint8Array(N*N*4);
     try{ren.setRenderTarget(RT);ren.setClearColor(0xffffff,1);ren.clear();ren.render(sc,c);ren.readRenderTargetPixels(RT,0,0,N,N,px)}finally{ren.setRenderTarget(null);ren.setClearColor(col,al);hid.forEach(o=>o.visible=true);par.add(root);root.rotation.copy(r);need=true}
-    const H=new Float32Array(N*N),a=sz/N,k=255/256;for(let i=0;i<N*N;i++){const j=i*4,d=(px[j]/16777216+px[j+1]/65536+px[j+2]/256+px[j+3])/255*k;H[i]=d>.9995?0:Math.max(1,(1-d)*Z)/* тоньше миллиметра задник не печатаем */}
-    let solid=0,all=0,area=0;const at=(x,y)=>x<0||y<0||x>=N||y>=N?0:H[y*N+x];
-    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const h=H[y*N+x];if(h<.05)continue;area++;all+=h;const s=Math.min(h,SKIN),e=[at(x-1,y),at(x+1,y),at(x,y-1),at(x,y+1)].reduce((q,n)=>q+Math.max(0,h-n),0)*.785;/* сколько открытой боковой стенки у этой точки */solid+=Math.min(h,s+(h-s)*FILL+Math.min(1,e/h)*(h-s)*(1-FILL)*Math.min(1,WALL/a))}
-    let g=solid*a*a/1000*DENS;/* смены цвета: узор и надпись в трёх верхних слоях, хвостики томата по всей своей высоте */
-    const tm=/tomato|trio/.test(f.special),own=/star|petal/.test(f.special),top=!f.special||own,C=new Set([f.color]);if(top){if(f.pat&&f.pat!=="none")C.add(f.pcolor);if(f.orn)C.add(f.ornc);if(!own&&f.word&&f.word.trim())C.add(f.wordc);if(f.kant)C.add(f.kant);if(f.rim)C.add(f.rim)}
-    const kk=f.special==="trio"?(f.n===4&&!f.sq?.54:.72):1,sw=tm?Math.ceil((9*f.th+2)*kk*f.dp/LAYER):(C.size-1)*3;g+=sw*SWAP_G;
-    return{g:Math.round(g*10)/10,h:Math.round((PREP+g/GPH+sw*SWAP_H)*100)/100,swaps:sw,w:Math.round(bw),l:Math.round(bh),z:Math.round(H.reduce((m,v)=>Math.max(m,v),0)*10)/10}}
-  return{init,build,zoom,mesh,measure,front(){rx=0;ry=0;need=true},snap(w,h,a,b){rx=a;ry=b;ren.setPixelRatio(1);draw();return ren.domElement.toDataURL("image/png")}}
+    const H=new Float32Array(N*N),a=sz/N,k=255/256;for(let i=0;i<N*N;i++){const j=i*4,d=(px[j]/16777216+px[j+1]/65536+px[j+2]/256+px[j+3])/255*k;H[i]=d>.9995?0:Math.max(1,Math.round((1-d)*Z*100)/100)/* тоньше миллиметра задник не печатаем */}
+    if(!H.some(v=>v>0))return null;
+    return {n:N,h:H,step:a};
+  }
+  function measure(){
+    const field=surface();if(!field)return null;
+    const c=PreviewRates.estimate(field,last);
+    if(c&&last.stand&&!last.special){
+      const foot=PreviewRates.estimate(Workshop.stand(c.w,c.z),{color:last.stand});
+      c.g+=foot.g;c.h+=foot.h-PreviewRates.read().prep/60;
+    }
+    if(c&&last.win&&!last.special){
+      const [x,y]=last.sheet;
+      const t=PreviewRates.read(),g=x*y*1.4*t.density/1000;
+      c.g+=g;c.h+=g/t.flow+t.prep/60;
+    }
+    if(c){c.g=+c.g.toFixed(2);c.h=+c.h.toFixed(2)}
+    return c;
+  }
+  // Close the display loft at the photo bed and at the build plate for printing.
+  function printProfile(f,size){
+    if(f.win||f.studs||f.mini||f.shape==="beads"||f.special)return null;
+    if(!size.every(v=>Number.isFinite(v)&&v>=20&&v<=160)||!(f.th>=.69&&f.th<=1.61&&f.dp>=.34&&f.dp<=1.61))return null;
+    const {inn,out}=geo(f,size),N=inn.length,puffy=f.shape==="puffy";
+    const bed=Math.max(1,2*f.dp),rows=puffy?puffRows(12):flatRows(9,1.8);
+    const rings=rows.map((r,j)=>inn.map(([x,y],i)=>{
+      const dx=out[i][0]-x,dy=out[i][1]-y,d=Math.hypot(dx,dy);
+      const t=r.s??(r.i!=null?r.i/d:1-r.o/d);
+      const z=j===0?bed:j===rows.length-1?0:Math.max(bed+.35,r.z*f.dp);
+      return [x+t*dx,y+t*dy,z];
+    }));
+    const floor=inn.map(([x,y])=>[x,y,0]);
+    return {emitTriangles(emit){
+      for(let i=0;i<N;i++){
+        const j=(i+1)%N;
+        emit([0,0,bed],rings[0][j],rings[0][i]);
+        emit([0,0,0],floor[i],floor[j]);
+        const bottom=rings.at(-1);
+        emit(floor[i],bottom[i],floor[j]);emit(floor[j],bottom[i],bottom[j]);
+        for(let l=1;l<rings.length;l++){
+          const a=rings[l-1],b=rings[l];
+          emit(a[i],a[j],b[i]);emit(a[j],b[j],b[i]);
+        }
+      }
+    }};
+  }
+  return{init,build,zoom,mesh,measure,surface,printProfile,front(){rx=0;ry=0;need=true},snap(w,h,a,b){rx=a;ry=b;ren.setPixelRatio(1);draw();return ren.domElement.toDataURL("image/png")}}
 })();
+

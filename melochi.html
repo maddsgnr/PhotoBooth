@@ -2,15 +2,14 @@
 <html lang="ru"><head><meta charset="utf-8"><title>Прикольчики, Photo Booth</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#a80d12">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=24"><link rel="stylesheet" href="melochi.css?v=25"></head><body class="shop">
-<header><a class="btn ghost" href="./">Фотобудка</a><h1><span class="caps">Прикольчики</span><span class="script">little things</span></h1><p>Штучные мелочи на&nbsp;сумку, ключи и&nbsp;куда угодно. Печатаем их&nbsp;сами на&nbsp;3D-принтере, поэтому каждой вещи немного.</p></header>
+<header><a class="btn ghost" href="./">Фотобудка</a><h1><span class="caps">Прикольчики</span><span class="script">little things</span></h1><p>Штучные мелочи на&nbsp;сумку, ключи и&nbsp;куда угодно. Печатаем их&nbsp;сами на&nbsp;3D-принтере, поэтому каждой вещи немного.</p><a class="btn light" href="./#mini" style="margin-top:18px">Собрать фотобрелок</a></header>
 <main><p id="note" role="status">Загружаем…</p><section id="goods"></section>
-<form id="buy" hidden autocomplete="on" novalidate><h2>Ваш заказ</h2><div id="lines"></div><p style="margin-top:16px">Доставка по России. Стоимость и срок уточним при подтверждении заказа.</p><div class="fields">
+<form id="buy" hidden autocomplete="on" novalidate><h2>Ваш заказ</h2><div id="lines"></div><p style="margin-top:16px">Ozon Доставка от ПВЗ до ПВЗ по России. Когда узнаем стоимость доставки, напишем вам и пришлём итоговую сумму заказа.</p><div class="fields">
 <label>Имя и фамилия получателя<input name="name" autocomplete="name" required></label>
 <label>Телефон<input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" required></label>
-<label>Регион (необязательно)<input name="region" autocomplete="address-level1" placeholder="Приморский край"></label>
-<label>Город или населённый пункт<input name="city" autocomplete="address-level2" placeholder="Уссурийск" required></label>
-<label>Улица, дом, квартира или адрес пункта выдачи<input name="address" autocomplete="street-address" required></label>
-<label>Индекс (необязательно)<input name="postal" inputmode="numeric" autocomplete="postal-code" placeholder="6 цифр"></label>
-<label>Комментарий<input name="comment" placeholder="Например, служба доставки"></label></div><button class="btn" id="go">Заказать</button><p id="bmsg" role="status"></p></form></main>
+<label>Город или населённый пункт<input name="city" list="cities" maxlength="90" autocomplete="address-level2" placeholder="Выберите или введите свой" required></label><datalist id="cities"></datalist>
+<label>Адрес ПВЗ Ozon<input name="address" autocomplete="off" maxlength="175" placeholder="Улица и номер дома" required></label>
+<label>Комментарий<input name="comment" placeholder="Необязательно"></label></div><button class="btn" id="go">Заказать</button><p id="bmsg" role="status"></p></form></main>
 <a id="bar" href="#buy" hidden><span id="b-n"></span><b id="b-s"></b></a><input type="file" id="pf" accept="image/*" multiple hidden>
-<script src="delivery.js?v=26"></script><script src="melochi.js?v=26"></script></body></html>
+<script src="delivery.js?v=27"></script><script src="melochi.js?v=27"></script></body></html>
+

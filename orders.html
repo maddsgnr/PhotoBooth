@@ -5,24 +5,124 @@
 h1{font:inherit;font-size:44px;line-height:1;letter-spacing:-.06em;color:#a80d12}button{font:inherit;letter-spacing:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:4px;padding:0 13px;background:#e9dbc0}button[aria-pressed=true]{background:#a80d12;color:#fff}
 #tabs{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0}#list{display:grid;gap:16px;align-items:start}@media(min-width:820px){#list{grid-template-columns:1fr 1fr}}
 article{background:#fffaf0;border-radius:6px;overflow:hidden}.p{display:flex;gap:14px;align-items:center;justify-content:center;background:#ead9bd;padding:14px;height:280px}.p a{height:100%;flex:0 1 auto;display:block}.p img{height:100%;width:auto;max-width:100%;object-fit:contain;display:block}
-.b{padding:16px;display:grid;gap:12px}h2{font:inherit;font-size:28px;line-height:1.1;letter-spacing:-.06em;color:#a80d12}.g{color:#5d4a42}.b a{color:inherit}.row{display:flex;flex-wrap:wrap;gap:6px}.dl{border:1.5px solid #1a0f0c;border-radius:4px;min-height:48px;padding:0 13px;display:flex;align-items:center;justify-content:space-between;text-decoration:none}p{overflow-wrap:anywhere}#tar{background:#fffaf0;border-radius:6px;padding:16px;margin:0 0 16px;display:grid;gap:12px}#tar div{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));align-items:end}#tar label{font-size:15px;line-height:1.2}#tar input{display:block;width:100%;height:48px;margin-top:4px;border:1.5px solid #1a0f0c;border-radius:4px;background:#fff;padding:0 12px;font:inherit;font-size:18px;letter-spacing:inherit}#tar button{background:#a80d12;color:#fff;justify-self:start;min-height:48px;padding:0 20px}#shop{margin:0 0 16px;display:grid;gap:12px}#shop>form{background:#fffaf0;border-radius:6px;padding:16px;display:grid;gap:12px}#shop label{font-size:15px;line-height:1.2;display:block}#shop input:not([type=checkbox]),#shop textarea,#shop select{display:block;width:100%;height:48px;margin-top:4px;border:1.5px solid #1a0f0c;border-radius:4px;background:#fff;color:inherit;padding:0 12px;font:inherit;font-size:17px;letter-spacing:inherit}#shop textarea{height:92px;padding:10px 12px;resize:vertical}.two{display:grid;gap:12px;grid-template-columns:1fr 1fr}#shop .ck{display:flex;gap:10px;align-items:center;min-height:44px;font-size:17px}.ck input{width:22px;height:22px;accent-color:#a80d12}.th{display:flex;flex-wrap:wrap;gap:8px}.th button{width:84px;height:84px;padding:0;overflow:hidden;font-size:30px;line-height:1}.th img{width:100%;height:100%;object-fit:cover;display:block}.main{background:#a80d12;color:#fff}.li{background:#fffaf0;border-radius:6px;padding:10px;display:grid;grid-template-columns:72px 1fr auto;gap:12px;align-items:center}.li img{width:72px;height:72px;object-fit:contain;background:#ead9bd;border-radius:4px}#msg{padding:20px 0;max-width:28em}</style></head>
-<body><main><h1>Заказы</h1><nav id="tabs"></nav><form id="tar" hidden><h2>Из чего складывается цена</h2><div></div><p class="g">Цена рамки = пластик по весу и время печати, плюс наценка. К ней прибавляется фото с упаковкой. Итог округляется вверх до тысячи.</p><button>Сохранить</button><p id="tmsg" role="status"></p></form><section id="shop" hidden></section><input type="file" id="pf" accept="image/*" multiple hidden><p id="msg" role="status">Загружаю…</p><section id="list"></section></main><script>
+.b{padding:16px;display:grid;gap:12px}h2{font:inherit;font-size:28px;line-height:1.1;letter-spacing:-.06em;color:#a80d12}.g{color:#5d4a42}.b a{color:inherit}.row{display:flex;flex-wrap:wrap;gap:6px}.dl{border:1.5px solid #1a0f0c;border-radius:4px;min-height:48px;padding:0 13px;display:flex;align-items:center;justify-content:space-between;text-decoration:none}p{overflow-wrap:anywhere}#tar{background:#fffaf0;border-radius:6px;padding:16px;margin:0 0 16px;display:grid;gap:12px}#tar div{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));align-items:end}#tar label{font-size:15px;line-height:1.2}#tar input{display:block;width:100%;height:48px;margin-top:4px;border:1.5px solid #1a0f0c;border-radius:4px;background:#fff;padding:0 12px;font:inherit;font-size:18px;letter-spacing:inherit}#tar button{background:#a80d12;color:#fff;justify-self:start;min-height:48px;padding:0 20px}#shop{margin:0 0 16px;display:grid;gap:12px}#shop>form{background:#fffaf0;border-radius:6px;padding:16px;display:grid;gap:12px}#shop label{font-size:15px;line-height:1.2;display:block}#shop input:not([type=checkbox]),#shop textarea,#shop select{display:block;width:100%;height:48px;margin-top:4px;border:1.5px solid #1a0f0c;border-radius:4px;background:#fff;color:inherit;padding:0 12px;font:inherit;font-size:17px;letter-spacing:inherit}#shop textarea{height:92px;padding:10px 12px;resize:vertical}.two{display:grid;gap:12px;grid-template-columns:1fr 1fr}#shop .ck{display:flex;gap:10px;align-items:center;min-height:44px;font-size:17px}.ck input{width:22px;height:22px;accent-color:#a80d12}.th{display:flex;flex-wrap:wrap;gap:8px}.th button{width:84px;height:84px;padding:0;overflow:hidden;font-size:30px;line-height:1}.th img{width:100%;height:100%;object-fit:cover;display:block}.main{background:#a80d12;color:#fff}.li{background:#fffaf0;border-radius:6px;padding:10px;display:grid;grid-template-columns:72px 1fr auto;gap:12px;align-items:center}.li img{width:72px;height:72px;object-fit:contain;background:#ead9bd;border-radius:4px}#msg{padding:20px 0;max-width:28em}.quote{border-block:1px solid #e9dbc0;padding:12px 0}.quote summary{cursor:pointer;color:#a80d12}.quote label,.quote p{display:block;margin:10px 0}.quote input{display:block;font:inherit;width:100%;padding:10px;border:1px solid;border-radius:4px;margin-top:3px}.quote button:disabled{opacity:.5}</style></head>
+<body><main><h1>Заказы</h1><nav id="tabs"></nav><form id="tar" hidden><h2>Предпросмотр цены · ₽</h2><div></div><p class="g">Стартовые цифры — пример. Настройки хранятся только в этом браузере. Для проверки откройте <a href="./?raschet&sample#booth" target="_blank" rel="noopener">фотобудку</a> или <a href="./?raschet&sample#mini" target="_blank" rel="noopener">брелок</a>. Доставка считается отдельно. Вес и время в сохранённом заказе зафиксированы при оформлении.</p><button>Сохранить для проверки</button><p id="tmsg" role="status"></p></form><section id="shop" hidden></section><input type="file" id="pf" accept="image/*" multiple hidden><p id="msg" role="status">Загружаю…</p><section id="list"></section></main><script src="production.js?v=27"></script><script src="frame3d.js?v=27"></script><script src="pricing.js?v=27"></script><script>
 const API="https://fvkzlovyguouabrdlgpu.supabase.co/functions/v1/api/orders",ST={new:"Новый",printing:"Печатаю",sent:"Отправлен",cancelled:"Отменён"},$=s=>document.querySelector(s),h=new URLSearchParams(location.hash.slice(1));
 let key=h.get("k"),all=[],tab="all",want=+h.get("id");try{if(key)localStorage.fb_k=key;else key=localStorage.fb_k}catch(e){}history.replaceState(null,"",location.pathname);
 const mk=(t,c,p,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;p&&p.append(e);return e},call=(o={})=>fetch(API,{...o,headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"}});
 async function save(f,name){try{const b=await(await fetch(f.u)).blob(),u=URL.createObjectURL(b),a=mk("a","",document.body);a.href=u;a.download=name;a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),9000)}catch(e){open(f.u)}}
-function draw(){const T=$("#tabs"),L=$("#list");T.replaceChildren();L.replaceChildren();for(const[k,n]of[["all","Все"],...Object.entries(ST)]){const c=k==="all"?all.length:all.filter(o=>o.status===k).length,b=mk("button","",T,`${n} ${c}`);b.setAttribute("aria-pressed",tab===k&&$("#shop").hidden);b.onclick=()=>{tab=k;$("#shop").hidden=true;draw()}}const pb=mk("button","",T,"Цены");pb.setAttribute("aria-pressed",!$("#tar").hidden);pb.onclick=async()=>{if($("#tar").hidden)await tariffs();else $("#tar").hidden=true;draw()};const sb=mk("button","",T,"Мелочи");sb.setAttribute("aria-pressed",!$("#shop").hidden);sb.onclick=async()=>{if($("#shop").hidden)await shop();else $("#shop").hidden=true;draw()};
+function draw(){const T=$("#tabs"),L=$("#list");T.replaceChildren();L.replaceChildren();for(const[k,n]of[["all","Все"],...Object.entries(ST)]){const c=k==="all"?all.length:all.filter(o=>o.status===k).length,b=mk("button","",T,`${n} ${c}`);b.setAttribute("aria-pressed",tab===k&&$("#shop").hidden);b.onclick=()=>{tab=k;$("#shop").hidden=true;draw()}}const pb=mk("button","",T,"Расчёт");pb.setAttribute("aria-pressed",!$("#tar").hidden);pb.onclick=async()=>{if($("#tar").hidden)await tariffs();else $("#tar").hidden=true;draw()};const sb=mk("button","",T,"Мелочи");sb.setAttribute("aria-pressed",!$("#shop").hidden);sb.onclick=async()=>{if($("#shop").hidden)await shop();else $("#shop").hidden=true;draw()};
  const v=all.filter(o=>tab==="all"||o.status===tab);const so=!$("#shop").hidden;L.hidden=so;$("#msg").hidden=so||!!v.length;$("#msg").textContent="Здесь пока пусто";
  for(const o of v){const a=mk("article","",L);a.id="o"+o.id;const p=mk("div","p",a);for(const f of o.files){const l=mk("a","",p);l.href=f.u;l.target="_blank";l.rel="noopener";const i=mk("img","",l);i.src=f.u;i.alt=f.n==="frame.jpg"?"Рамка":"Фото для печати";i.loading="lazy"}
   const b=mk("div","b",a),t=mk("div","",b);mk("h2","",t,"Заказ "+o.id);mk("p","g",t,new Date(o.created_at).toLocaleString("ru-RU",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}));mk("p","",b,o.summary);
   const c=mk("div","",b);mk("p","",c,o.name);mk("a","",mk("p","",c),o.phone).href="tel:"+o.phone.replace(/[^\d+]/g,"");mk("p","",c,o.address);if(o.comment)mk("p","",b,"Комментарий: "+o.comment);
-  if(o.price||o.calc)mk("p","",b,[o.price&&"Цена на сайте: "+o.price.toLocaleString("ru-RU")+" сум",o.calc&&`Около ${Math.round(o.calc.g)} г пластика, печать ${Math.floor(o.calc.h)} ч ${Math.round(o.calc.h%1*60)} мин, размер ${o.calc.w}×${o.calc.l}×${o.calc.z} мм`].filter(Boolean).join(". "));
+  if(o.price||o.calc)mk("p","",b,[o.price&&!o.spec?.version&&!o.address.startsWith("Ozon")&&"Цена на сайте: "+o.price.toLocaleString("ru-RU")+" сум",o.calc&&`Около ${Math.round(o.calc.g)} г пластика, печать ${Math.floor(o.calc.h)} ч ${Math.round(o.calc.h%1*60)} мин, размер ${o.calc.w}×${o.calc.l}×${o.calc.z} мм`].filter(Boolean).join(". "));
+  production(o,b);if(o.address?.startsWith("Ozon"))quote(o,b);
   o.files.filter(f=>f.n!=="frame.jpg").forEach((f,i,m)=>{const n="Фото для печати"+(m.length>1?" "+(i+1):""),d=mk("a","dl",b);d.href=f.u;mk("span","",d,n);mk("span","g",d,"JPG");d.onclick=e=>{e.preventDefault();save(f,`zakaz-${o.id}-${i+1}.jpg`)}});
   const r=mk("div","row",b);for(const k in ST){const s=mk("button","",r,ST[k]);s.setAttribute("aria-pressed",o.status===k);s.onclick=async()=>{if(o.status===k)return;const was=o.status;o.status=k;draw();try{if(!(await call({method:"POST",body:JSON.stringify({id:o.id,status:k})})).ok)throw 0}catch(e){o.status=was;draw();alert("Статус не сохранился, попробуй ещё раз")}}}}
 }
-const TF=[["kg","Пластик, сум за 1 кг"],["hour","Час печати, сум"],["markup","Наценка на рамку, %"],["booth","Полоска: печать фото и упаковка, сум"],["polaroid","Полароид: печать фото и упаковка, сум"],["photo","10×15: печать фото и упаковка, сум"]],TU=API.replace("orders","tariffs");
-async function tariffs(){let t=null;try{const r=await fetch(TU,{headers:{Authorization:"Bearer "+key}});if(!r.ok)throw 0;t=await r.json()}catch(e){alert("Цены не загрузились, попробуй ещё раз");return}const d=$("#tar div");d.replaceChildren();for(const[k,n]of TF){const l=mk("label","",d,n),i=mk("input","",l);i.name=k;i.inputMode="decimal";i.required=true;i.value=t?t[k]:""}$("#tmsg").textContent="";$("#tar").hidden=false}
-$("#tar").onsubmit=async e=>{e.preventDefault();const o={};for(const[k]of TF){const s=e.target.elements[k].value.replace(/\s/g,"").replace(",",".");o[k]=s===""?NaN:+s;if(!(o[k]>=0)){$("#tmsg").textContent="Здесь нужно число";e.target.elements[k].focus();return}}try{const r=await fetch(TU,{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify(o)});if(!r.ok)throw 0;$("#tmsg").textContent="Сохранено, на сайте уже новые цены"}catch(x){$("#tmsg").textContent="Не сохранилось, попробуй ещё раз"}};
+// Download on the owner's device. The isolated renderer only receives geometry, never order URLs or contact details.
+function geometry(spec){
+ return new Promise((resolve,reject)=>{
+  const iframe=document.createElement("iframe"),chan=new MessageChannel();
+  iframe.setAttribute("sandbox","allow-scripts");iframe.hidden=true;
+  const finish=field=>{clearTimeout(timer);chan.port1.close();iframe.remove();field?.n===448&&field.h?.length===448*448?resolve(field):reject(Error("Проверьте поддержку WebGL и обновите страницу."))};
+  const timer=setTimeout(()=>finish(null),30000);
+  chan.port1.onmessage=e=>finish(e.data);
+  iframe.onload=()=>iframe.contentWindow.postMessage({frame:spec.frame,slots:spec.slots,size:spec.size,count:spec.count,grid:spec.grid},"*",[chan.port2]);
+  iframe.src="model-export.html?v=27";document.body.append(iframe);
+ });
+}
+function quote(o,b){
+ const panel=mk("details","quote",b);
+ mk("summary","",panel,"Итог для клиента");
+ const input=(title,k)=>{
+  const field=mk("input","",mk("label","",panel,title));
+  field.inputMode="decimal";field.placeholder="₽";field.value=o[k]||"";
+  field.oninput=()=>{o[k]=field.value;refresh()};
+  return field;
+ };
+ const product=input("Цена изделия, ₽","localProduct"),post=input("Доставка Ozon, ₽","localPost");
+ const result=mk("p","",panel),copy=mk("button","main",panel,"Скопировать текст");
+ const number=v=>/^\d{1,7}([.,]\d{1,2})?$/.test(v.trim())?Math.round(Number(v.replace(",","."))*100):NaN;
+ const rub=v=>(v/100).toLocaleString("ru-RU")+" ₽";
+ function refresh(){
+  const p=number(product.value),d=number(post.value);
+  copy.disabled=!(p>0&&d>=0);
+  result.textContent=copy.disabled?"Введите обе суммы. Сообщение вы отправляете самостоятельно.":"Заказ №"+o.id+". Изделия — "+rub(p)+", доставка Ozon до вашего ПВЗ — "+rub(d)+". Итого "+rub(p+d)+". Подтверждаете заказ?";
+  copy.textContent="Скопировать текст";
+ }
+ refresh();copy.onclick=async()=>{try{await navigator.clipboard.writeText(result.textContent);copy.textContent="Скопировано"}catch{copy.textContent="Выделите текст выше"}};
+}
+function production(o,b){
+ const s=o.spec;
+ if(!s?.frame||!Array.isArray(s.size)||s.size.length!==2)return;
+ const pics=o.files.filter(x=>/^photo\d+\.jpg$/.test(x.n)).sort((a,b)=>a.n.localeCompare(b.n));
+ function file(title,ext,stem,make){
+  const button=mk("button","dl",b),label=mk("span","",button,title);
+  mk("span","g",button,ext.toUpperCase());
+  button.onclick=async()=>{
+   button.disabled=true;label.textContent="Подготовка…";
+   try{
+    const bytes=await make();
+    const url=URL.createObjectURL(new Blob([bytes],{type:ext==="pdf"?"application/pdf":"model/stl"}));
+    const a=mk("a","",document.body);a.href=url;a.download="PB-"+o.id+"-"+stem+"."+ext;
+    a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),90000);
+   }catch(x){alert(x.message||"Не удалось создать файл")}
+   finally{button.disabled=false;label.textContent=title}
+  };
+ }
+ if(pics.length)file("Фото · A4, масштаб 100%","pdf","photo",async()=>{
+   const jpgs=await Promise.all(pics.map(async p=>{
+    if(!p.u)throw Error("Обновите ссылку через бота");
+    const r=await fetch(p.u);if(!r.ok)throw Error("Откройте заказ заново через бота");
+    return new Uint8Array(await r.arrayBuffer());
+   }));
+   return Workshop.pdf(s,jpgs);
+ });
+ const f=s.frame;
+ if(s.mini){
+  file("Рамка брелока","stl","mini-"+f.shape,()=>Workshop.stl(Workshop.mini(f.shape,f.charm,"frame")));
+  file(Workshop.charms[f.charm],"stl","charm-"+f.charm,()=>Workshop.stl(Workshop.mini(f.shape,f.charm,"charm")));
+  mk("p","g",b,"Вклейка 20 × 60 мм. Рамка и подвеска печатаются отдельно. Отверстия под кольца Ø 3,4 мм.");
+ }else{
+  file("Рамка · рельеф","stl","frame",async()=>Workshop.stl(Frame3D.printProfile(f,s.size)||await geometry(s)));
+  if(f.stand&&!f.special)file("Подставка","stl","stand",async()=>{
+   const c=s.estimate||PreviewRates.estimate(await geometry(s),{...f,stand:""});
+   return Workshop.stl(Workshop.stand(c.w,c.z));
+  });
+  if(f.win&&!f.special)file("Подложка под фото","stl","back",()=>Workshop.stl(Workshop.plate(...s.size)));
+  mk("p","g",b,"STL — одноцветный рельеф с плоской спинкой под вклейку. Цвета, рисунки и надписи сверяйте с превью. Проверьте посадку и габариты в слайсере.");
+ }
+ const est=s.estimate||o.calc;
+ if(est&&Number.isFinite(est.h)&&Number.isFinite(est.g)){
+   if(Math.max(est.w,est.l)>256)mk("p","",b,"Габариты больше 256 мм. Проверьте размещение на столе P2S.");
+   const q=PreviewRates.amount(est,s);
+   mk("p","g",b,"Черновая оценка без доставки ≈ "+q.total+" ₽. Пластик "+q.plastic.toFixed(1)+" ₽, время "+q.time.toFixed(1)+" ₽, фото "+q.photo+" ₽, сборка и комплектующие "+q.extra+" ₽. Наценка на печать "+PreviewRates.read().markup+"%.");
+ }
+}
+const TF=PreviewRates.fields;
+function tariffs(){
+ const t=PreviewRates.read(),d=$("#tar div");d.replaceChildren();
+ for(const [k,n] of TF){
+  const l=mk("label","",d,n),i=mk("input","",l);
+  i.name=k;i.inputMode="decimal";i.required=true;i.value=t[k];
+ }
+ $("#tmsg").textContent="";$("#tar").hidden=false;
+}
+$("#tar").onsubmit=e=>{
+ e.preventDefault();const o={};
+ for(const [k]of TF){
+  const input=e.target.elements.namedItem(k),s=input.value.trim().replace(",",".");
+  const v=Number(s);
+  if(!s||!Number.isFinite(v)||v<0||v>1e6||(["density","flow","layer"].includes(k)&&v<=0)||k==="fill"&&v>100||k==="layer"&&v<.01){
+    $("#tmsg").textContent="Проверь значение";input.focus();return
+  }
+  o[k]=v;
+ }
+ try{localStorage.setItem(PreviewRates.key,JSON.stringify(o));$("#tmsg").textContent="Сохранено в этом браузере. Цены не опубликованы.";draw()}
+ catch{$("#tmsg").textContent="Этот браузер не разрешает сохранить настройки"}
+};
 /* мелочи: список, добавить, поправить, спрятать, удалить */
 const IU=API.replace("orders","items"),auth={Authorization:"Bearer "+key};let addPic=null;
 async function shop(note){let L;try{const r=await fetch(IU,{headers:auth});if(!r.ok)throw 0;L=await r.json()}catch(e){alert("Мелочи не загрузились, попробуй ещё раз");return}const S=$("#shop");S.replaceChildren();S.hidden=false;if(note)mk("p","",S,note);const n=mk("button","main",S,"Добавить вещь");n.style.justifySelf="start";n.onclick=()=>edit({photos:0,pics:[],urls:[]});
@@ -40,3 +140,4 @@ $("#pf").onchange=e=>{const F=[...e.target.files];e.target.value="";addPic&&addP
 (async()=>{if(!key){$("#msg").textContent="Открой эту страницу по ссылке из своего бота. Напиши ему любое сообщение, и он её пришлёт.";return}
  try{const r=await call();if(r.status===401){try{localStorage.removeItem("fb_k")}catch(e){}$("#msg").textContent="Ссылка устарела. Напиши боту любое сообщение, он пришлёт новую.";return}if(!r.ok)throw 0;all=await r.json();draw();if(want)document.getElementById("o"+want)?.scrollIntoView()}catch(e){$("#msg").textContent="Заказы не загрузились. Проверь интернет и обнови страницу."}})();
 </script></body></html>
+
