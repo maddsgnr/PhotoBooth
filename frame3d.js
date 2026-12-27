@@ -1,5 +1,56 @@
 /* Рамка в 3D: контуры в миллиметрах, один общий способ построения для всех форм */
 "use strict";
+// Seamless peel micro-normal tile. Units are mm, shared across colour changes.
+let peelTile;
+function lemonPeel(material){
+  if(!peelTile){
+    const size=512, pixels=new Uint8Array(size*size*4), slopes=new Float32Array(size*size*2);
+    let seed=34103;
+    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    for(let i=0;i<1000;i++){
+      const x=random()*size,y=random()*size,r=2.2+random()*2.5;
+      const depth=.18+random()*.23,aspect=.8+.42*random();
+      for(let v=Math.floor(y)-15;v<=y+15;v++)for(let u=Math.floor(x)-15;u<=x+15;u++){
+        const dx=(u-x)/r,dy=(v-y)/(r*aspect),d=dx*dx+dy*dy;
+        const w=depth*(Math.exp(-d)-.075*Math.exp(-.32*d));
+        const k=2*((v&511)*size+(u&511));
+        slopes[k]-=dx*w;slopes[k+1]-=dy*w/aspect;
+      }
+    }
+    for(let i=0;i<size*size;i++){
+      for(let c=0;c<2;c++)pixels[i*4+c]=Math.round(128+Math.max(-127,Math.min(127,slopes[i*2+c]*300)));
+      pixels[i*4+3]=255;
+    }
+    peelTile=new THREE.DataTexture(pixels,size,size,THREE.RGBAFormat);
+    peelTile.wrapS=peelTile.wrapT=THREE.RepeatWrapping;
+    peelTile.magFilter=THREE.LinearFilter;
+    peelTile.minFilter=THREE.LinearMipmapLinearFilter;
+    peelTile.generateMipmaps=true;
+    peelTile.needsUpdate=true;
+  }
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.peelTile={value:peelTile};
+    const varyings='varying vec3 peelPos, peelN;\n';
+    shader.vertexShader=varyings+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\npeelPos=position; peelN=normal;');
+    shader.fragmentShader=varyings+`
+      uniform sampler2D peelTile;
+      uniform mat3 normalMatrix;
+      vec2 rind(vec2 uv){return (texture2D(peelTile,uv).rg*255.0-128.0)/300.0;}
+    `+shader.fragmentShader.replace('#include <normal_fragment_maps>',`
+      #include <normal_fragment_maps>
+      vec3 pn=normalize(peelN), blend=pn*pn;
+      blend*=blend;
+      blend/=max(dot(blend,vec3(1.0)),0.001);
+      vec3 uvw=peelPos/16.0;
+      vec3 slope=vec3(0.0,rind(uvw.yz))*blend.x
+                +vec3(rind(uvw.xz+0.31),0.0).xzy*blend.y
+                +vec3(rind(uvw.xy+0.65),0.0)*blend.z;
+      float skin=1.0-smoothstep(9.0,11.0,peelPos.y);
+      normal=normalize(normal+normalMatrix*(slope-pn*dot(slope,pn))*skin);
+    `);
+  };
+}
 const kittyMasks=new WeakMap();
 function bowMask(p,idx,color){
   // Area-weighted coverage in model space, independent of local triangle density.
@@ -263,6 +314,7 @@ const Frame3D=(()=>{
           m.roughness=.36;m.clearcoat=.32;m.clearcoatRoughness=.24;m.envMapIntensity=.58;
           mesh.receiveShadow=false;
         }
+        if(key==="lemon2")lemonPeel(m);
         if(Workshop.isFlat(key)){
           m.roughness=.53;m.clearcoat=.08;
           if(f.reverseCharm){mesh.rotation.y=Math.PI;mesh.position.z=3}
