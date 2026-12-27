@@ -186,9 +186,14 @@ const Frame3D=(()=>{
         for(let i=0;i<color.length;i++)tones[color[i]].toArray(rgb,3*i);
         g.setAttribute("color",new THREE.BufferAttribute(rgb,3));
         const m=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.31,clearcoat:.6,clearcoatRoughness:.16,envMapIntensity:.74});
-        add(g,m).position.set(x,y,0);
+        const mesh=add(g,m);mesh.position.set(x,y,0);
+        if(Workshop.isFlat(key)){
+          m.roughness=.53;m.clearcoat=.08;
+          if(f.reverseCharm){mesh.rotation.y=Math.PI;mesh.position.z=3}
+        }
       };
-      const cx=["dog","beret","sailor"].includes(f.charm)?19:16,cy=7;
+      const cx=["d-beret","d-sailor"].includes(f.charm)?19:16,cy=6;
+      const [px,py]=Workshop.pin(f.charm);
       shape(f.shape,[f.color],-15,-16);
       shape(f.charm,Workshop.palette(f.charm),cx,cy);
       const strip=add(new THREE.PlaneGeometry(20,60),photo(print));
@@ -208,7 +213,8 @@ const Frame3D=(()=>{
         }
       }
       chain(-13,33.6,-15,20.4,3);
-      chain(.5,35.17,cx-({dog:.75,beret:6.65,sailor:.75}[f.charm]||0),cy+({smile:13.55,berry:12.55,heart:10.95,lobster:10.99,dog:6.6,beret:3.53,sailor:5.52})[f.charm],5);
+      const endX=cx+(f.reverseCharm&&Workshop.isFlat(f.charm)?-px:px);
+      chain(.5,35.17,endX,cy+py,Math.hypot(endX-.5,cy+py-35.17)>26?7:5);
       bw=78;bh=102;need=true;return;
     }
     if(f.special==="tomato"){tomato(f,photo(round[0]),0);bw=76+36*f.th;bh=bw+2;need=true;return}

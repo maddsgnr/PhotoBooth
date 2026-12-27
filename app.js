@@ -175,7 +175,7 @@ async function send(d){const b=$("#next"),m=$("#omsg"),f=S.frame,done=t=>{m.text
     if(!no3&&["bear","pig"].includes(f.special)&&!await Frame3D.mesh(f.special))throw Error("Модель не загрузилась, попробуйте ещё раз.");
     const preview=no3?null:await frameShot();
     if(!no3)try{calc=Frame3D.measure()}catch{calc=null}
-    const{keepc,...fr}=f,data={...d,summary:$("#sum").textContent,calc:calc&&{g:calc.g,h:calc.h,w:calc.w,l:calc.l,z:calc.z},shown:0,spec:{version:27,shipping:"ozon-pvz",mini:S.mini,format:S.mini?"mini":S.f.key,size:S.mini?[20,60]:size(),slots:slots(),estimate:calc,count:shotN(),grid:grid(),frame:fr,background:S.bg,colors:S.bc,scale:S.bz}},fd=new FormData(),now=JSON.stringify(data)+S.shots.length;
+    const{keepc,...fr}=f,data={...d,summary:$("#sum").textContent,calc:calc&&{g:calc.g,h:calc.h,w:calc.w,l:calc.l,z:calc.z},shown:0,spec:{version:31,shipping:"ozon-pvz",mini:S.mini,format:S.mini?"mini":S.f.key,size:S.mini?[20,60]:size(),slots:slots(),estimate:calc,count:shotN(),grid:grid(),frame:fr,background:S.bg,colors:S.bc,scale:S.bz}},fd=new FormData(),now=JSON.stringify(data)+S.shots.length;
     if(sig!==now||!sent){sig=now;sent=crypto.randomUUID()}fd.set("data",JSON.stringify({...data,key:sent}));
     if(preview)fd.set("frame",await jpg(preview),"frame.jpg");
     const P=many(f)?trioCuts():f.special?[roundCut(0,CUT[f.special]||1)]:[render(Math.round(size()[0]*300/25.4))];for(let i=0;i<P.length;i++)fd.set("photo"+(i+1),await jpg(P[i]),`photo${i+1}.jpg`);
@@ -196,14 +196,14 @@ $("#save").onclick=async()=>{const b=$("#save"),[W,H]=size(),cv=render(1280*W/Ma
 $("#keep-x").onclick=()=>{$("#keep").hidden=true;$("#keep-img").removeAttribute("src")};
 function summary(){
   const f=S.frame;
-  if(S.mini){$("#sum").textContent="Фотобрелок · 20 × 60 мм, 4 кадра. Рамка: "+(f.shape==="flat"?"плоская":"пухлая")+", "+colName(f.color)+". Подвеска: "+Workshop.charms[f.charm]+".";return}
+  if(S.mini){$("#sum").textContent="Фотобрелок · 20 × 60 мм, 4 кадра. Рамка: "+(f.shape==="flat"?"плоская":"пухлая")+", "+colName(f.color) +". "+(Workshop.isFlat(f.charm)?"Плоская двусторонняя":"Объёмная")+" подвеска · "+Workshop.charms[f.charm]+".";return}
   const n=f.special?SPEC[f.special][0].toLowerCase():FRAME_SHAPES.find(x=>x[0]===f.shape)[1].toLowerCase(),c=colName(f.color);$("#sum").textContent=`${f.special?SPEC[f.special][1]:inB()?(grid()?"Фото 10×10, четыре кадра два на два":`Полоска 5×15, ${["","","два","три","четыре"][S.cnt]} кадра вертикально`):S.f.name}. Рамка: ${n}, ${c}${(!f.special||own(f))&&f.pat!=="none"?", "+`узор «${PATS[f.pat].n}», рисунок ${colName(f.pcolor)}`:""}${f.th>.7?`, толщина бортика ${Math.round(f.th*100)}%`:", бортик минимальный"}${f.dp>.35?`, глубина ${Math.round(f.dp*100)}%`:", глубина минимальная"}.${S.bg==="none"?"":` Фон: ${Paper.BG[S.bg].n.toLowerCase()}.`}${S.stickers.some(isT)?` На фото: «${S.stickers.filter(isT).map(t=>t.txt.replace(/\n/g," ")).join(", ")}».`:""}${!f.special&&f.word?` На рамке: «${f.word.trim().replace(/\n/g," ")}».`:""}${!f.special?(f.stand?" На подставке.":" На магните."):""}`}
-let cuts=[],b3=0;async function build3(){if(no3)return;calc=null;const f=S.frame,n=++b3;let tile=null;if((!f.special||own(f))&&f.pat!=="none")try{tile=await Pattern.canvas(f.pat,f.color,f.pcolor)}catch(e){toast("Узор не загрузился, проверьте интернет")}if(f.mini){
+let cuts=[],b3=0,reverseCharm=false;async function build3(){if(no3)return;calc=null;const f=S.frame,n=++b3;let tile=null;if((!f.special||own(f))&&f.pat!=="none")try{tile=await Pattern.canvas(f.pat,f.color,f.pcolor)}catch(e){toast("Узор не загрузился, проверьте интернет")}if(f.mini){
     try{await Promise.all([Workshop.part(f.shape),Workshop.part(f.charm)])}
     catch(e){if(n===b3)toast("Модель не загрузилась. Проверьте интернет и выберите ещё раз");return false}
   }
   if(n!==b3||S.step<2)return;
-  Frame3D.build({...f,tile,sq:grid(),slots:slots()},f.special?null:render(size()[0]*10),size(),many(f)?cuts:f.special?[roundCut(0,CUT[f.special]||1)]:null);priceSoon();return true}
+  Frame3D.build({...f,reverseCharm:S.step===2&&reverseCharm,tile,sq:grid(),slots:slots()},f.special?null:render(size()[0]*10),size(),many(f)?cuts:f.special?[roundCut(0,CUT[f.special]||1)]:null);priceSoon();return true}
 const DEMO=new URLSearchParams(location.search).has("raschet");
 let calc=null;
 function priceSoon(n=0){
@@ -296,22 +296,42 @@ function miniPane(){
     lab("Цвет рамки",p);
     sw(p,FRAME_COLORS,f.color,color=>choose({color}));
     lab("Вторая подвеска",p);
-    const group=chips(p,Object.entries(Workshop.charms),f.charm,charm=>choose({charm}));
+    const flat=Workshop.isFlat(f.charm);
+    const list=Object.entries(Workshop.charms).filter(([key])=>Workshop.isFlat(key)===flat);
+    const select=charm=>{reverseCharm=false;choose({charm})};
+    chips(p,[["flat","Плоские"],["volume","Объёмные"]],flat?"flat":"volume",v=>{
+      if((v==="flat")===flat)return;
+      const link={"d-coral":"cray",cray:"d-coral","d-citron":"lemon",lemon:"d-citron"};
+      select(link[f.charm]||(flat?"cray":"d-coral"));
+    });
+    if(flat&&!no3){
+      const flip=mk("button","chip",p);
+      flip.textContent=reverseCharm?"↺ Показать лицевую сторону":"↻ Показать оборот";
+      flip.onclick=()=>{reverseCharm=!reverseCharm;choose({})};
+      flip.style.marginBottom="8px";
+    }
+    const group=chips(p,list,f.charm,select);
     group.style.flexWrap="wrap";
     for(const [i,b] of [...group.children].entries()){
-      const k=Object.keys(Workshop.charms)[i],icon=document.createElement("canvas");
+      const k=list[i][0],icon=document.createElement("canvas");
       icon.width=icon.height=84;icon.style.cssText="width:32px;height:32px;vertical-align:middle;margin-right:5px";
-      // Small orthographic thumbnails from the same sculpted parts.
-      const show=({p,color})=>{
+      Workshop.part(k).then(({p,color,idx})=>{
         if(!icon.isConnected)return;
         const x=icon.getContext('2d'),pal=Workshop.palette(k);
-        x.translate(42,k==='smile'||k==='berry'||k==='heart'?47:42);x.scale(2.12,-2.12);
+        x.translate(42,43);x.scale(2.12,-2.12);
         for(let id=0;id<pal.length;id++){
           x.fillStyle=pal[id];
-          for(let a=0;a<color.length;a++)if(color[a]===id)x.fillRect(p[3*a]-.45,p[3*a+1]-.45,.9,.9);
+          if(flat){
+            x.beginPath();
+            for(let t=0;t<idx.length;t+=3){
+              const a=idx[t]*3,u=idx[t+1]*3,v=idx[t+2]*3;
+              if(color[idx[t]]!==id||p[a+2]!==3||p[u+2]!==3||p[v+2]!==3)continue;
+              x.moveTo(p[a],p[a+1]);x.lineTo(p[u],p[u+1]);x.lineTo(p[v],p[v+1]);x.closePath();
+            }
+            x.fill();
+          }else for(let a=0;a<color.length;a++)if(color[a]===id)x.fillRect(p[3*a]-.45,p[3*a+1]-.45,.9,.9);
         }
-      };
-      Workshop.part(k).then(show).catch(()=>icon.remove());
+      }).catch(()=>icon.remove());
       b.prepend(icon);
     }
   });
@@ -356,8 +376,8 @@ async function sampleShots(){
   if(rev!==run)return;
   S.shots=shots.slice(0,shotN());S.from="upload";S.filter="none";studio(2);
 }
-function start(k){closeCam();S.mini=k==="booth"&&location.hash==="#mini";calc=null;const f=FM[k];Object.assign(S,{f,shots:[],stickers:[],sel:-1,cur:0,filter:f.filter,paper:f.paper,land:false,step:0,trio:[0,1,2,3],bg:"none",bz:1,bc:[],ln:0,lc:"",foot:undefined,cnt:S.cnt||4,grid:!!S.grid,tune:false,win:"rect",tab:"st",frame:{booth:{plain:"",shape:"cloud",color:"#f29ab8",pat:"none",pcolor:"#fbfaf7",special:""},polaroid:{shape:"puffy",color:"#f7d768",pat:"none",pcolor:"#cf1420",special:""},photo:{shape:"scallop",color:"#fbfaf7",pat:"ging",pcolor:"#cf1420",special:""}}[k],ftab:"shape"});S.frame={...BARE,...S.frame};
- if(S.mini)Object.assign(S,{cnt:4,grid:false,paper:"#ffffff",foot:false,frame:{...BARE,mini:true,shape:"flat",color:"#f29ab8",charm:"smile",dp:1}});
+function start(k){reverseCharm=false;closeCam();S.mini=k==="booth"&&location.hash==="#mini";calc=null;const f=FM[k];Object.assign(S,{f,shots:[],stickers:[],sel:-1,cur:0,filter:f.filter,paper:f.paper,land:false,step:0,trio:[0,1,2,3],bg:"none",bz:1,bc:[],ln:0,lc:"",foot:undefined,cnt:S.cnt||4,grid:!!S.grid,tune:false,win:"rect",tab:"st",frame:{booth:{plain:"",shape:"cloud",color:"#f29ab8",pat:"none",pcolor:"#fbfaf7",special:""},polaroid:{shape:"puffy",color:"#f7d768",pat:"none",pcolor:"#cf1420",special:""},photo:{shape:"scallop",color:"#fbfaf7",pat:"ging",pcolor:"#cf1420",special:""}}[k],ftab:"shape"});S.frame={...BARE,...S.frame};
+ if(S.mini)Object.assign(S,{cnt:4,grid:false,paper:"#ffffff",foot:false,frame:{...BARE,mini:true,shape:"flat",color:"#f29ab8",charm:"d-coral",dp:1}});
  document.documentElement.classList.add("app");document.body.classList.remove("st");document.body.dataset.f=k;$("#home").hidden=true;$("#app").hidden=false;$("#scene").hidden=false;$("#studio").hidden=true;document.title=S.mini?"Фотобрелок":{booth:"Полоска из фотобудки",polaroid:"Полароид",photo:"Фото 10×15"}[k];if(SAMPLE)return sampleShots();SC[k]()}
 function route(){$("#keep").hidden=true;const k=location.hash.slice(1);if(k==="mini")return start("booth");if(FM[k])return start(k);run++;closeCam();S.step=0;document.documentElement.classList.remove("app");$("#app").hidden=true;$("#home").hidden=false;document.title="Photo Booth, фотобудка с рамкой";$("#film").innerHTML=""}
 $("#back").onclick=e=>{e.preventDefault();history.pushState(null,"",location.pathname+location.search);route();scrollTo(0,0)};

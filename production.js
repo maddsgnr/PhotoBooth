@@ -1,13 +1,39 @@
 // Dimensions in mm. Miniatures use indexed meshes.
 globalThis.Workshop = (() => {
-  const charms={smile:"Смайлик",berry:"Клубника",heart:"Сердце",lobster:"Лобстер",beret:"Такса в берете",sailor:"Такса в тельняшке"};
-  // Keep the original file available for earlier orders only.
-  Object.defineProperty(charms,"dog",{value:"Такса"});
-  const colors={smile:"#ffcb16",berry:"#ed352c",heart:"#d51c37",lobster:"#de3024",dog:"#b9612e",beret:"#a56345",sailor:"#a66c46"};
+  // Label, eye coordinates (mm), print colours in material order.
+  const collection={
+    "d-coral":["Лобстер",0,15,"FF9FB5 D20A28"],
+    "d-strawberry":["Клубника",0,10.5,"C1182A 114C39"],
+    "d-pinkberry":["Розовая клубника",0,10.5,"F796B5 114C39"],
+    "d-bloom":["Цветок",0,10.6,"F498C5"],
+    "d-citron":["Лимон",-1,12.42,"FFE06A"],
+    "d-beret":["Такса в берете",-6.65,3.53,"A36345 301715 582A1D"],
+    "d-sailor":["Такса в тельняшке",-.75,5.52,"AC704A 43241A 76B9DE FFF0D7"],
+    "d-sun":["Смайлик",0,11.8,"FFD021 291D18"],
+    "d-love":["Сердце",5.4,5.85,"D51A3C"],
+    cray:["Лобстер",0,13.36,"CF1120"],
+    kitty:["Hello Kitty",0,9.06,"FFFDF8"],
+    tomato:["Помидор",0,10.45,"ED2922 206D39"],
+    lemon:["Лимон",-1,12.42,"FFE064"]
+  };
+  const charms=Object.fromEntries(Object.entries(collection).map(([k,v])=>[k,v[0]]));
+  const isFlat=k=>Object.hasOwn(collection,k)&&k.startsWith('d-');
+  const pin=k=>collection[k].slice(1,3);
+  const palette=k=>collection[k][3].split(" ").map(h=>"#"+h);
+  const legacy={smile:"Смайлик",berry:"Клубника",heart:"Сердце",lobster:"Лобстер",beret:"Такса в берете",sailor:"Такса в тельняшке",dog:"Такса"};
+  for(const [key,value] of Object.entries(legacy))Object.defineProperty(charms,key,{value});
+  async function printFile(key,ext){
+    if(!isFlat(key)||!["3mf","stl"].includes(ext))throw Error();
+    const res=await fetch("mini/"+key+"."+ext+"?v=31");
+    if(!res.ok)throw Error();
+    const data=new Uint8Array(await res.arrayBuffer());
+    if(ext==="3mf"?(data[0]!==80||data[1]!==75):data.length!==84+50*new DataView(data.buffer).getUint32(80,true))throw Error();
+    return data;
+  }
   // Indexed parts in mm, shared by the viewer and the production export.
   const parts=new Map(),pending=new Map();
   function part(key){
-    if(!['flat','puffy','dog',...Object.keys(charms)].includes(key))throw Error("Неизвестная модель");
+    if(!['flat','puffy',...Object.keys(legacy),...Object.keys(charms)].includes(key))throw Error("Неизвестная модель");
     if(!pending.has(key))pending.set(key,fetch('mini/'+key+'.bin?v=29').then(async response=>{
       if(!response.ok)throw Error('Модель не загрузилась');
       const buf=await response.arrayBuffer(),[v,t]=new Uint32Array(buf,0,2);
@@ -22,7 +48,6 @@ globalThis.Workshop = (() => {
     }).catch(err=>{pending.delete(key);throw err}));
     return pending.get(key);
   }
-  const palette=k=>k==="beret"?[colors[k],"#572b1c","#301815"]:k==="sailor"?[colors[k],"#44241d","#fff1d6","#7db6db"]:[colors[k],({berry:"#26814b",dog:"#682b17"})[k]||"#241614",k==="berry"?"#ffd38a":"#231510"];
   function facets({n,step,h},emit){
     const pt=(i,z=h[i])=>[(i%n+.5-n/2)*step,(Math.floor(i/n)+.5-n/2)*step,z];
     const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,a[2]+b[2]];
@@ -139,6 +164,6 @@ globalThis.Workshop = (() => {
     add("trailer\n<< /Size "+offsets.length+" /Root 1 0 R >>\nstartxref\n"+start+"\n%%EOF\n");
     const out=new Uint8Array(len);let at=0;for(const b of buf){out.set(b,at);at+=b.length}return out;
   }
-  return {part,model:key=>parts.get(key),palette,plate,stand,colors,charms,facets,stl,pdf,dimensions};
+  return {part,model:key=>parts.get(key),palette,plate,stand,pin,isFlat,printFile,charms,facets,stl,pdf,dimensions};
 })();
 
