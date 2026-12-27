@@ -59,7 +59,92 @@ const Frame3D=(()=>{
     if(f.orn==="hearts"){cor.forEach(q=>heart(x,q[0],q[1],4.8,oc));if(!rad)[[-mx,0],[mx,0]].forEach(q=>heart(x,q[0],q[1],3.4,oc))}
     if(f.word&&!rad){const L=f.word.split("\n").slice(0,2);x.fillStyle=f.wordc||"#fbfaf7";x.textAlign="center";x.textBaseline="middle";L.forEach((t,i)=>{if(!t.trim())return;let s=band*.5;x.font=`${s}px "${f.wordf||"Dela Gothic One"}",sans-serif`;const w=x.measureText(t).width;s*=Math.min(1,(W+band*.6)/w);x.font=`${s}px "${f.wordf||"Dela Gothic One"}",sans-serif`;x.save();x.translate(0,(i?1:-1)*(H/2-2+band*(f.kant?.58:.5)));x.scale(1,-1);if(f.tile){const v=parseInt((f.wordc||"#fbfaf7").slice(1),16),l=(v>>16)*.3+(v>>8&255)*.59+(v&255)*.11,q=x.measureText(t).width/2+s*.5,e=s*.72;/* на узоре под словами плашка, иначе не прочесть */const wc=x.fillStyle;x.fillStyle=l>150?"#9b1019":"#fffaf0";x.beginPath();x.arc(-q+e*.6,0,e,Math.PI/2,Math.PI*1.5);x.arc(q-e*.6,0,e,-Math.PI/2,Math.PI/2);x.fill();x.fillStyle=wc}x.fillText(t,0,s*.04);x.restore()})}
     return c}
-  function init(el){box=el;ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.outputEncoding=THREE.sRGBEncoding;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.setPixelRatio(Math.min(2,devicePixelRatio||1));el.appendChild(ren.domElement);
+  // Orthographic software rasterizer for devices without WebGL and the admin export.
+  let fallback=null;
+  function raster(n,step,pixels){
+    const h=new Float32Array(n*n),textureCache=new Map();
+    const rot=root.rotation.clone();
+    root.rotation.set(0,0,0);root.updateMatrixWorld(true);
+    root.traverse(o=>{
+      if(!o.isMesh||(!pixels&&(o.userData.stand||o.material.isMeshBasicMaterial)))return;
+      const g=o.geometry,P=g.attributes.position,U=g.attributes.uv,C=g.attributes.color,I=g.index?.array;
+      const coords=new Float32Array(P.count*3),v=new THREE.Vector3();
+      for(let j=0;j<P.count;j++){
+        v.fromBufferAttribute(P,j).applyMatrix4(o.matrixWorld);
+        coords[3*j]=v.x/step+n/2-.5;coords[3*j+1]=v.y/step+n/2-.5;coords[3*j+2]=v.z;
+      }
+      const multi=Array.isArray(o.material);
+      for(const group of multi?g.groups:[{start:0,count:I?I.length:P.count}]){
+        const m=multi?o.material[group.materialIndex]:o.material;
+        if(!m)continue;
+        const photo=m.isMeshBasicMaterial;
+        if(!pixels&&photo)continue;
+        let tex=null,rgb,base;
+        if(pixels){
+          base=m.color.clone().convertLinearToSRGB();rgb=[base.r*255,base.g*255,base.b*255];
+          if(m.map?.image?.getContext&&U){
+            const im=m.map.image;
+            if(!textureCache.has(im))textureCache.set(im,im.getContext("2d").getImageData(0,0,im.width,im.height));
+            tex=textureCache.get(im);
+          }
+        }
+        for(let q=group.start;q<group.start+group.count;q+=3){
+          const a=I?I[q]:q,b=I?I[q+1]:q+1,c=I?I[q+2]:q+2;
+          const ax=coords[a*3],ay=coords[a*3+1],bx=coords[b*3],by=coords[b*3+1],cx=coords[c*3],cy=coords[c*3+1];
+          const dx=bx-ax,dy=by-ay,ex=cx-ax,ey=cy-ay,det=dx*ey-ex*dy;
+          if(Math.abs(det)<1e-8)continue;
+          const x0=Math.max(0,Math.ceil(Math.min(ax,bx,cx))),x1=Math.min(n-1,Math.floor(Math.max(ax,bx,cx)));
+          const y0=Math.max(0,Math.ceil(Math.min(ay,by,cy))),y1=Math.min(n-1,Math.floor(Math.max(ay,by,cy)));
+          const az=coords[a*3+2],dz=coords[b*3+2]-az,fz=coords[c*3+2]-az;
+          let light=1;
+          if(pixels&&!photo){
+            const nx=(dy*fz-ey*dz)/det/step,ny=(ex*dz-dx*fz)/det/step;
+            light=.62+.41*(1-.55*nx+.65*ny)/Math.hypot(nx,ny,1);
+          }
+          if(pixels&&C)rgb=[C.getX(a),C.getY(a),C.getZ(a)].map(t=>255*Math.pow(t,1/2.2));
+          for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+            const l=((x-ax)*ey-(y-ay)*ex)/det,r=((y-ay)*dx-(x-ax)*dy)/det;
+            if(l<-.00001||r<-.00001||l+r>1.00001)continue;
+            const i=y*n+x,z=az+l*dz+r*fz;
+            if(z<h[i])continue;
+            h[i]=z;
+            if(!pixels)continue;
+            const dest=((n-1-y)*n+x)*4;
+            if(tex){
+              const u=(1-l-r)*U.getX(a)+l*U.getX(b)+r*U.getX(c);
+              const w=(1-l-r)*U.getY(a)+l*U.getY(b)+r*U.getY(c);
+              const X=Math.max(0,Math.min(tex.width-1,Math.floor((u*m.map.repeat.x+m.map.offset.x)*tex.width)));
+              const Y=Math.max(0,Math.min(tex.height-1,Math.floor((1-w*m.map.repeat.y-m.map.offset.y)*tex.height)));
+              for(let j=0;j<3;j++)pixels[dest+j]=tex.data[4*(Y*tex.width+X)+j]*light;
+            }else for(let j=0;j<3;j++)pixels[dest+j]=rgb[j]*light;
+            pixels[dest+3]=255;
+          }
+        }
+      }
+    });
+    root.rotation.copy(rot);
+    if(!pixels)for(let i=0;i<h.length;i++)if(h[i])h[i]=Math.max(1,Math.round(h[i]*100)/100);
+    return {n,h,step};
+  }
+  function drawFallback(){
+    if(!last)return;
+    const n=720,step=Math.max(bw,bh)*1.13/n;
+    const x=fallback.getContext("2d"),im=x.createImageData(n,n);
+    raster(n,step,im.data);x.putImageData(im,0,0);
+    fallback.style.transform="scale("+zm+")";
+  }
+  function initCPU(el){
+    box=el;scene=new THREE.Scene();root=new THREE.Group();scene.add(root);
+    fallback=document.createElement("canvas");fallback.width=fallback.height=720;
+    fallback.style.cssText="width:100%;height:100%;object-fit:contain;filter:drop-shadow(6px 12px 10px #47161033)";
+    box.append(fallback);
+    if(el.clientWidth||el.id==="v3")(function loop(){requestAnimationFrame(loop);if(need&&box.clientWidth){need=false;drawFallback()}})();
+  }
+  function init(el){
+    box=el;
+    try{ren=new THREE.WebGLRenderer({antialias:true,alpha:true})}
+    catch{return initCPU(el)}
+    ren.outputEncoding=THREE.sRGBEncoding;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.setPixelRatio(Math.min(2,devicePixelRatio||1));el.appendChild(ren.domElement);
     scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(24,1,10,4000);
     const es=new THREE.Scene();es.background=new THREE.Color(.2,.19,.18);const card=(w,h,p,k)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(k,k*.97,k*.92),side:THREE.DoubleSide}));m.position.set(...p);m.lookAt(0,0,0);es.add(m)};card(5,4,[-5,6,5],5);card(1.2,7,[7,1,3],3);card(7,1,[0,-6,4],1.2);
     const pm=new THREE.PMREMGenerator(ren);scene.environment=pm.fromScene(es,.02).texture;
@@ -166,8 +251,8 @@ const Frame3D=(()=>{
   function surface(){
     const f=last;
     if(f?.mini)return Workshop.mini(f.shape,f.charm);
-if(!ren||!f||(/bear|pig/.test(f.special)&&!(MESH[f.special]&&MESH[f.special].d)))return null;
-    const N=448,sz=Math.max(bw,bh)+36,Z=80;RT=RT||new THREE.WebGLRenderTarget(N,N);DM=DM||new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
+if((!ren&&!fallback)||!f||(/bear|pig/.test(f.special)&&!(MESH[f.special]&&MESH[f.special].d)))return null;
+    const N=448,sz=Math.max(bw,bh)+36,Z=80;if(fallback)return raster(N,sz/N);RT=RT||new THREE.WebGLRenderTarget(N,N);DM=DM||new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
     const sc=new THREE.Scene(),c=new THREE.OrthographicCamera(-sz/2,sz/2,sz/2,-sz/2,0,Z),hid=[],r=root.rotation.clone(),par=root.parent,col=new THREE.Color(),al=ren.getClearAlpha();ren.getClearColor(col);c.position.z=Z;root.rotation.set(0,0,0);
     root.traverse(o=>{if(o.isMesh&&(o.userData.stand||o.material?.isMeshBasicMaterial)){o.visible=false;hid.push(o)}});sc.add(root);sc.overrideMaterial=DM;const px=new Uint8Array(N*N*4);
     try{ren.setRenderTarget(RT);ren.setClearColor(0xffffff,1);ren.clear();ren.render(sc,c);ren.readRenderTargetPixels(RT,0,0,N,N,px)}finally{ren.setRenderTarget(null);ren.setClearColor(col,al);hid.forEach(o=>o.visible=true);par.add(root);root.rotation.copy(r);need=true}
@@ -217,6 +302,6 @@ if(!ren||!f||(/bear|pig/.test(f.special)&&!(MESH[f.special]&&MESH[f.special].d))
       }
     }};
   }
-  return{init,build,zoom,mesh,measure,surface,printProfile,front(){rx=0;ry=0;need=true},snap(w,h,a,b){rx=a;ry=b;ren.setPixelRatio(1);draw();return ren.domElement.toDataURL("image/png")}}
+  return{init,initCPU,build,zoom,mesh,measure,surface,printProfile,canRotate:()=>!!ren,front(){rx=0;ry=0;need=true},snap(w,h,a,b){if(fallback){drawFallback();return fallback.toDataURL("image/png")}rx=a;ry=b;ren.setPixelRatio(1);draw();return ren.domElement.toDataURL("image/png")}}
 })();
 

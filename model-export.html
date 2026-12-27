@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer">
 <div id="box"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="production.js?v=27"></script><script src="pricing.js?v=27"></script><script src="frame3d.js?v=27"></script>
+<script src="production.js?v=27"></script><script src="pricing.js?v=27"></script><script src="frame3d.js?v=28"></script>
 <script>
 addEventListener("message",async e=>{
   if(e.source!==parent||!e.ports[0])return;
@@ -9,7 +9,7 @@ addEventListener("message",async e=>{
   try{
     const f=s.frame;
     if(!["flat","puffy","cloud","scallop","beads"].includes(f.shape)||!Array.isArray(s.size)||s.size.some(v=>!Number.isFinite(v)||v<10||v>180)||!(f.th>=.69&&f.th<=1.61&&f.dp>=.34&&f.dp<=1.61))throw Error();
-    Frame3D.init(document.querySelector("#box"));
+    Frame3D.initCPU(document.querySelector("#box"));
     if(["bear","pig"].includes(f.special)&&!await Frame3D.mesh(f.special))throw Error();
     const blank=document.createElement("canvas");
     const round=f.special?Array(f.special==="trio"?Math.min(4,s.count):1).fill(blank):null;
