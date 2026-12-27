@@ -1,75 +1,26 @@
-// Dimensions in mm. One height field for the estimate, the STL and the charm preview.
+// Dimensions in mm. Miniatures use indexed meshes.
 globalThis.Workshop = (() => {
   const charms={smile:"Смайлик",berry:"Клубника",heart:"Сердце",lobster:"Лобстер",dog:"Такса"};
   const colors={smile:"#ffcb16",berry:"#ed352c",heart:"#d51c37",lobster:"#de3024",dog:"#b9612e"};
-  function charmZ(k,u,v){
-    const c=(x,y,r)=>Math.hypot(u-x,v-y)<r;
-    const oval=(x,y,a,b,t=0)=>{const dx=u-x,dy=v-y;return ((dx*Math.cos(t)+dy*Math.sin(t))/a)**2+((dy*Math.cos(t)-dx*Math.sin(t))/b)**2<1};
-    const pill=(x,y,a,b,r)=>{const t=Math.max(0,Math.min(1,((u-x)*(a-x)+(v-y)*(b-y))/((a-x)**2+(b-y)**2)));return c(x+(a-x)*t,y+(b-y)*t,r)};
-    let z=0,eye=13.1,ex=0;
-    if(k==="smile"){
-      const r=Math.hypot(u,v);
-      if(r<11){
-        z=3+2.7*Math.sqrt(1-(r/11)**2);
-        if(oval(-3.4,2.4,1.05,2.35)||oval(3.4,2.4,1.05,2.35)||(v<-.6&&Math.abs(Math.hypot(u,v-1)-7)<.7)||c(6.6,-1.2,1)||c(-6.6,-1.2,1))z-=1;
-      }
-    }else if(k==="heart"){
-      const a=u/9,b=(v+1)/9;
-      if((a*a+b*b-1)**3-a*a*b*b*b<=0)z=3+1.6*Math.max(0,1-(u*u+v*v)/145);
-      eye=11;ex=4.5;
-    }else if(k==="berry"){
-      eye=11;
-      const r=(u/(9.4+.28*v))**2+((v+1)/10.7)**2;
-      if(r<1){
-        z=3+2.5*Math.sqrt(1-r);
-        for(let j=-2;j<=1;j++)for(let i=-2;i<=2;i++)if(oval(i*4+(j%2?2:0),j*3.4,.58,1.02))z-=.75;
-      }
-      for(let j=-2;j<=2;j++)if(oval(3.4*Math.sin(j*.72),8-3.4*Math.cos(j*.72),1.45,4.6,j*.72))z=5.9;
-    }else if(k==="dog"){
-      eye=6.2;ex=2;
-      if(c(5,4,1.3)||oval(0,0,13,4.2)||oval(10,4,4.1,5.6,-.3)||oval(14,4.3,4.7,2.55)||pill(-11,0,-15,5,1.35)||pill(-15,5,-16,8,1.2))z=3.4;
-      for(const x of [-9,8])if(pill(x,-2,x,-7.2,1.9)||pill(x,-7.2,x+2,-7.2,1.65))z=3.4;
-      if(oval(8,4.2,2.7,4.5,-.35)||c(17.6,5.2,1.5))z=4.5;
-      if(c(12.3,7,.82))z=2.2;
-    }else if(k==="lobster"){
-      eye=10;
-      const x=Math.abs(u);
-      if(oval(0,1,4.5,8)||c(Math.sign(u)*4,-5.9,1.02))z=4.4;
-      for(let j=0;j<4;j++)if(oval(0,-4-j*2.2,4.5-j*.42,2.1))z=4.4-j*.28-.6*Math.abs(Math.sin((v+4)*Math.PI/2.2));
-      for(const s of [-1,1]){
-        if(oval(s*2.5,-12,2.55,4,s*.8))z=3;
-        for(let j=0;j<3;j++)if(pill(s*3,2-j*3,s*(8.1-j*.4),-j*3-1,.88))z=2.55;
-        if(pill(s*3,3,s*9,6,1.65)||pill(s*2,5,s*5,12,.87))z=3;
-        if(oval(s*9.5,9,3.8,5.8,-s*.28)&&!(v>10&&Math.abs(x-10)<(v-10)*.32))z=4.05;
-        if(c(s*2.1,5,.85))z=5.3;
-      }
-    }
-    const ring=Math.hypot(u-ex,v-eye);
-    if(ring<3.65)z=ring<1.7?0:Math.max(z,2.8);
-    return z;
+  // Indexed parts in mm, shared by the viewer and the production export.
+  const parts=new Map(),pending=new Map();
+  function part(key){
+    if(!['flat','puffy',...Object.keys(charms)].includes(key))throw Error("Неизвестная модель");
+    if(!pending.has(key))pending.set(key,fetch('mini/'+key+'.bin?v=29').then(async response=>{
+      if(!response.ok)throw Error('Модель не загрузилась');
+      const buf=await response.arrayBuffer(),[v,t]=new Uint32Array(buf,0,2);
+      if(!v||!t||v>65535||8+7*v+6*t!==buf.byteLength)throw Error("Ошибка модели");
+      const p=Float32Array.from(new Int16Array(buf,8,3*v),x=>x/750);
+      const idx=new Uint16Array(buf,8+6*v,3*t),color=new Uint8Array(buf,8+6*v+6*t);
+      const point=i=>p.subarray(3*i,3*i+3);
+      const model={p,idx,color,emitTriangles(emit){
+        for(let i=0;i<idx.length;i+=3)emit(point(idx[i]),point(idx[i+1]),point(idx[i+2]));
+      }};
+      parts.set(key,model);return model;
+    }).catch(err=>{pending.delete(key);throw err}));
+    return pending.get(key);
   }
-  function mini(shape, charm, only="both",n=384) {
-    const step=80/n, h=new Float32Array(n*n);
-    const rect=(x,y,w,l,r)=>Math.hypot(Math.max(0,Math.abs(x)-w+r),Math.max(0,Math.abs(y)-l+r))-r;
-    for(let i=0;i<h.length;i++){
-      const x=(i%n+.5-n/2)*step,y=(Math.floor(i/n)+.5-n/2)*step;
-      let z=0;
-      if(only!=="charm"){
-        const u=x+(only==="both"?13:0),v=y+3;
-        const outer=rect(u,v,14,34,4),inner=rect(u,v,10.25,30.25,0.3);
-        if(outer<=0) z=inner<0?1.6:shape==="puffy"?2.4+2.25*Math.sqrt(Math.max(0,1-Math.pow((inner+outer)/3.75,2))):3.1;
-        const r=Math.hypot(u,v-36);
-        if(r<3.8)z=r<1.7?0:Math.max(z,2.7);
-      }
-      if(only!=="frame"){
-        const u=x-(only==="both"?20:0),v=y-(only==="both"?12:0);
-        if(Math.abs(u)<20&&Math.abs(v)<18)z=charmZ(charm,u,v);
-      }
-      h[i]=z;
-    }
-    return {n,step,h};
-  }
-  // Clip each grid triangle at the outline, cap the bottom and join the two surfaces.
+  const palette=k=>[colors[k],({berry:"#26814b",dog:"#682b17"})[k]||"#241614",k==="berry"?"#ffd38a":"#231510"];
   function facets({n,step,h},emit){
     const pt=(i,z=h[i])=>[(i%n+.5-n/2)*step,(Math.floor(i/n)+.5-n/2)*step,z];
     const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,a[2]+b[2]];
@@ -186,5 +137,6 @@ globalThis.Workshop = (() => {
     add("trailer\n<< /Size "+offsets.length+" /Root 1 0 R >>\nstartxref\n"+start+"\n%%EOF\n");
     const out=new Uint8Array(len);let at=0;for(const b of buf){out.set(b,at);at+=b.length}return out;
   }
-  return {mini,plate,stand,colors,charms,facets,stl,pdf,dimensions};
+  return {part,model:key=>parts.get(key),palette,plate,stand,colors,charms,facets,stl,pdf,dimensions};
 })();
+

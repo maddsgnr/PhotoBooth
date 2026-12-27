@@ -168,7 +168,7 @@ $("#next").onclick=()=>{
 };
 /* заказ: картинка рамки и фото для печати 300 точек на дюйм уходят в закрытое хранилище */
 const API="https://fvkzlovyguouabrdlgpu.supabase.co/functions/v1/api/order",jpg=c=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error("blob")),"image/jpeg",.95));let sent="",sig="";
-async function frameShot(){await build3();const im=await img(Frame3D.snap(1000,1000,-.06,.24)),c=mk("canvas");c.width=c.height=1000;const x=c.getContext("2d");x.fillStyle="#ead9bd";x.fillRect(0,0,1000,1000);x.drawImage(im,0,0,1000,1000);return c}
+async function frameShot(){const ready=await build3();if(S.mini&&!ready)throw Error("Дождитесь загрузки брелока и повторите");const im=await img(Frame3D.snap(1000,1000,-.06,.24)),c=mk("canvas");c.width=c.height=1000;const x=c.getContext("2d");x.fillStyle="#ead9bd";x.fillRect(0,0,1000,1000);x.drawImage(im,0,0,1000,1000);return c}
 async function send(d){const b=$("#next"),m=$("#omsg"),f=S.frame,done=t=>{m.textContent=t;m.scrollIntoView({block:"nearest"})};b.disabled=true;$("#prev").disabled=true;$("#tabs").inert=true;done("Отправляем заказ…");
   try{
     clearTimeout(pane2.z);
@@ -198,15 +198,19 @@ function summary(){
   const f=S.frame;
   if(S.mini){$("#sum").textContent="Фотобрелок · 20 × 60 мм, 4 кадра. Рамка: "+(f.shape==="flat"?"плоская":"пухлая")+", "+colName(f.color)+". Подвеска: "+Workshop.charms[f.charm]+".";return}
   const n=f.special?SPEC[f.special][0].toLowerCase():FRAME_SHAPES.find(x=>x[0]===f.shape)[1].toLowerCase(),c=colName(f.color);$("#sum").textContent=`${f.special?SPEC[f.special][1]:inB()?(grid()?"Фото 10×10, четыре кадра два на два":`Полоска 5×15, ${["","","два","три","четыре"][S.cnt]} кадра вертикально`):S.f.name}. Рамка: ${n}, ${c}${(!f.special||own(f))&&f.pat!=="none"?", "+`узор «${PATS[f.pat].n}», рисунок ${colName(f.pcolor)}`:""}${f.th>.7?`, толщина бортика ${Math.round(f.th*100)}%`:", бортик минимальный"}${f.dp>.35?`, глубина ${Math.round(f.dp*100)}%`:", глубина минимальная"}.${S.bg==="none"?"":` Фон: ${Paper.BG[S.bg].n.toLowerCase()}.`}${S.stickers.some(isT)?` На фото: «${S.stickers.filter(isT).map(t=>t.txt.replace(/\n/g," ")).join(", ")}».`:""}${!f.special&&f.word?` На рамке: «${f.word.trim().replace(/\n/g," ")}».`:""}${!f.special?(f.stand?" На подставке.":" На магните."):""}`}
-let cuts=[],b3=0;async function build3(){if(no3)return;calc=null;const f=S.frame,n=++b3;let tile=null;if((!f.special||own(f))&&f.pat!=="none")try{tile=await Pattern.canvas(f.pat,f.color,f.pcolor)}catch(e){toast("Узор не загрузился, проверьте интернет")}if(n!==b3||S.step<2)return;
-  Frame3D.build({...f,tile,sq:grid(),slots:slots()},f.special?null:render(size()[0]*10),size(),many(f)?cuts:f.special?[roundCut(0,CUT[f.special]||1)]:null);priceSoon()}
+let cuts=[],b3=0;async function build3(){if(no3)return;calc=null;const f=S.frame,n=++b3;let tile=null;if((!f.special||own(f))&&f.pat!=="none")try{tile=await Pattern.canvas(f.pat,f.color,f.pcolor)}catch(e){toast("Узор не загрузился, проверьте интернет")}if(f.mini){
+    try{await Promise.all([Workshop.part(f.shape),Workshop.part(f.charm)])}
+    catch(e){if(n===b3)toast("Модель не загрузилась. Проверьте интернет и выберите ещё раз");return false}
+  }
+  if(n!==b3||S.step<2)return;
+  Frame3D.build({...f,tile,sq:grid(),slots:slots()},f.special?null:render(size()[0]*10),size(),many(f)?cuts:f.special?[roundCut(0,CUT[f.special]||1)]:null);priceSoon();return true}
 const DEMO=new URLSearchParams(location.search).has("raschet");
 let calc=null;
 function priceSoon(n=0){
   clearTimeout(priceSoon.t);
   priceSoon.t=setTimeout(()=>{
     if(S.step<2)return;
-    try{calc=no3?(S.mini?PreviewRates.estimate(Workshop.mini(S.frame.shape,S.frame.charm),S.frame):null):Frame3D.measure()}catch{calc=null}
+    try{calc=no3?null:Frame3D.measure()}catch{calc=null}
     if(!calc&&!no3&&n<12)return priceSoon(n+1);
     drawPrice();
   },n?400:125);
@@ -297,12 +301,17 @@ function miniPane(){
     for(const [i,b] of [...group.children].entries()){
       const k=Object.keys(Workshop.charms)[i],icon=document.createElement("canvas");
       icon.width=icon.height=84;icon.style.cssText="width:32px;height:32px;vertical-align:middle;margin-right:5px";
-      const field=Workshop.mini("flat",k,"charm",168),x=icon.getContext("2d");
-      for(let j=0;j<field.h.length;j++)if(field.h[j]){
-        const z=field.h[j],u=j%168-83.5,v=Math.floor(j/168)-83.5;
-        x.fillStyle=k==="berry"&&z>5.8?"#348737":k==="smile"&&z<4.2&&Math.hypot(u,v)<18?"#291c13":Workshop.colors[k];
-        x.fillRect(j%168-42,125-Math.floor(j/168),1,1);
-      }
+      // Small orthographic thumbnails from the same five sculpted parts.
+      const show=({p,color})=>{
+        if(!icon.isConnected)return;
+        const x=icon.getContext('2d'),pal=Workshop.palette(k);
+        x.translate(42,k==='smile'||k==='berry'||k==='heart'?47:42);x.scale(2.12,-2.12);
+        for(let id=0;id<3;id++){
+          x.fillStyle=pal[id];
+          for(let a=0;a<color.length;a++)if(color[a]===id)x.fillRect(p[3*a]-.45,p[3*a+1]-.45,.9,.9);
+        }
+      };
+      Workshop.part(k).then(show).catch(()=>icon.remove());
       b.prepend(icon);
     }
   });
@@ -357,4 +366,5 @@ $("#snd").onclick=()=>{sound=!sound;$("#snd").setAttribute("aria-pressed",sound)
 const VER=(document.querySelector('script[src*="app.js"]')?.src.match(/v=(\d+)/)||[])[1];async function fresh(){try{const t=await(await fetch("index.html?t="+Date.now(),{cache:"no-store"})).text(),v=(t.match(/app\.js\?v=(\d+)/)||[])[1];if(v&&VER&&+v>+VER&&!S.shots.length&&sessionStorage.fresh!==v){sessionStorage.fresh=v;const u=new URL(location.href);u.searchParams.set("v",v);location.replace(u)}}catch(e){}}
 addEventListener("hashchange",fresh);document.addEventListener("visibilitychange",()=>{if(!document.hidden)fresh()});fresh();
 addEventListener("hashchange",route);addEventListener("popstate",route);Promise.all(Object.keys(FONTS).concat("Oswald").map(f=>document.fonts?.load(`20px "${f}"`,"Аяa"))).catch(()=>{}).then(()=>{if(S.step===1){S.stickers.filter(isT).forEach(fitT);drawEd()}else if(S.step>1)build3()});route();
+
 

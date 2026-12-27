@@ -66,13 +66,14 @@ const Frame3D=(()=>{
     const rot=root.rotation.clone();
     root.rotation.set(0,0,0);root.updateMatrixWorld(true);
     root.traverse(o=>{
-      if(!o.isMesh||(!pixels&&(o.userData.stand||o.material.isMeshBasicMaterial)))return;
+      if(!o.isMesh||(!pixels&&(o.userData.hardware||o.userData.stand||o.material.isMeshBasicMaterial)))return;
       const g=o.geometry,P=g.attributes.position,U=g.attributes.uv,C=g.attributes.color,I=g.index?.array;
       const coords=new Float32Array(P.count*3),v=new THREE.Vector3();
       for(let j=0;j<P.count;j++){
         v.fromBufferAttribute(P,j).applyMatrix4(o.matrixWorld);
         coords[3*j]=v.x/step+n/2-.5;coords[3*j+1]=v.y/step+n/2-.5;coords[3*j+2]=v.z;
       }
+      const normals=pixels&&last?.mini&&!o.material.isMeshBasicMaterial?g.attributes.normal.clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(o.matrixWorld)).array:null;
       const multi=Array.isArray(o.material);
       for(const group of multi?g.groups:[{start:0,count:I?I.length:P.count}]){
         const m=multi?o.material[group.materialIndex]:o.material;
@@ -110,7 +111,20 @@ const Frame3D=(()=>{
             h[i]=z;
             if(!pixels)continue;
             const dest=((n-1-y)*n+x)*4;
-            if(tex){
+            if(normals){
+              const S=1-l-r,A=a*3,B=b*3,D=c*3;
+              let X=S*normals[A]+l*normals[B]+r*normals[D],Y=S*normals[A+1]+l*normals[B+1]+r*normals[D+1],Z=S*normals[A+2]+l*normals[B+2]+r*normals[D+2];
+              const length=Math.sqrt(X*X+Y*Y+Z*Z)||1;X/=length;Y/=length;Z/=length;
+              const diff=.67+.38*(-.45*X+.55*Y+.72*Z);
+              const shine=135*Math.pow(Math.max(0,-.32*X+.38*Y+.867*Z),48)+70*Math.pow(Math.max(0,.8*X+.1*Y+.59*Z),35);
+              if(o.userData.hardware){
+                const silver=156+86*Math.cos(9*Y+4*X)+shine;
+                pixels[dest]=silver;pixels[dest+1]=silver;pixels[dest+2]=silver+3;
+              }else for(let j=0;j<3;j++){
+                const v=S*C.array[A+j]+l*C.array[B+j]+r*C.array[D+j];
+                pixels[dest+j]=255*Math.pow(v,1/2.2)*diff+shine;
+              }
+            }else if(tex){
               const u=(1-l-r)*U.getX(a)+l*U.getX(b)+r*U.getX(c);
               const w=(1-l-r)*U.getY(a)+l*U.getY(b)+r*U.getY(c);
               const X=Math.max(0,Math.min(tex.width-1,Math.floor((u*m.map.repeat.x+m.map.offset.x)*tex.width)));
@@ -128,7 +142,8 @@ const Frame3D=(()=>{
   }
   function drawFallback(){
     if(!last)return;
-    const n=720,step=Math.max(bw,bh)*1.13/n;
+    const n=last.mini?1200:720,step=Math.max(bw,bh)*1.13/n;
+    if(fallback.width!==n)fallback.width=fallback.height=n;
     const x=fallback.getContext("2d"),im=x.createImageData(n,n);
     raster(n,step,im.data);x.putImageData(im,0,0);
     fallback.style.transform="scale("+zm+")";
@@ -161,25 +176,40 @@ const Frame3D=(()=>{
   const add=(g,m,p=root)=>{const o=new THREE.Mesh(g,m);o.castShadow=o.receiveShadow=true;p.add(o);return o};
   /* f:{shape,color,pat,pcolor,special}, print: canvas, size:[мм,мм], hole: canvas для круглого выреза */
   function build(f,print,size,round){cur=null;f={slots:[],...f,th:f.th||1,dp:f.dp||1,n:round?round.length:0};last=f;last.sheet=size;root.traverse(o=>{o.geometry&&o.geometry.dispose()});root.clear();root.position.set(0,0,0);root.scale.set(1,1,f.dp);texs.forEach(t=>t.dispose());texs=[];const N=960,photo=c=>{const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;texs.push(t);return new THREE.MeshBasicMaterial({map:t,toneMapped:false})};
+    if(scene)scene.children.forEach(o=>{if(o.material?.isShadowMaterial)o.material.opacity=f.mini?.085:.32});
     if(f.mini){
-      const field=Workshop.mini(f.shape,f.charm,"both",174),V=[],C=[];
-      const body=lin(f.color),accent=lin(Workshop.colors[f.charm]),ink=lin("#36232b"),leaf=lin("#329045");
-      Workshop.facets(field,(a,b,c)=>{
-        let color=body;
-        if(a[0]>2){
-          color=accent;
-          if(f.charm==="berry"&&a[2]>5.8)color=leaf;
-          if(f.charm==="smile"&&a[2]>0&&a[2]<3.9&&Math.hypot(a[0]-20,a[1]-12)<8.7)color=ink;
+      const shape=(key,palette,x,y)=>{
+        const {p,idx,color}=Workshop.model(key),g=new THREE.BufferGeometry();
+        g.setAttribute("position",new THREE.BufferAttribute(p,3));
+        g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();
+        const tones=palette.map(lin),rgb=new Float32Array(p.length);
+        for(let i=0;i<color.length;i++)tones[color[i]].toArray(rgb,3*i);
+        g.setAttribute("color",new THREE.BufferAttribute(rgb,3));
+        const m=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.31,clearcoat:.6,clearcoatRoughness:.16,envMapIntensity:.74});
+        add(g,m).position.set(x,y,0);
+      };
+      const cx=f.charm==="dog"?19:16,cy=7;
+      shape(f.shape,[f.color],-15,-16);
+      shape(f.charm,Workshop.palette(f.charm),cx,cy);
+      const strip=add(new THREE.PlaneGeometry(20,60),photo(print));
+      strip.position.set(-15,-16,1.73);strip.castShadow=false;
+      // Purchased hardware, excluded from material estimates and STL.
+      const chrome=new THREE.MeshStandardMaterial({color:0xe9e9eb,metalness:.94,roughness:.19,envMapIntensity:1.35});
+      function ring(x,y,r,t,sy=1,angle=0,tilt=0,z=2){
+        const o=add(new THREE.TorusGeometry(r,t,16,80),chrome);
+        o.position.set(x,y,z);o.scale.y=sy;o.rotation.set(0,tilt,angle,'ZYX');o.userData.hardware=true;
+      }
+      ring(-7,41,9.5,.9);ring(-7,41,9.5,.85,1,0,0,3.54);
+      function chain(x,y,X,Y,count){
+        const angle=Math.atan2(X-x,y-Y),pitch=Math.hypot(X-x,Y-y)/count;
+        for(let i=0;i<count;i++){
+          const a=(i+.5)/count;
+          ring(x+a*(X-x),y+a*(Y-y),2.6,.51,(pitch/2+.92)/2.6,angle,i%2?-.22:1.26);
         }
-        for(const v of [a,b,c]){V.push(...v);C.push(color.r,color.g,color.b)}
-      });
-      const geom=new THREE.BufferGeometry();
-      geom.setAttribute("position",new THREE.Float32BufferAttribute(V,3));
-      geom.setAttribute("color",new THREE.Float32BufferAttribute(C,3));
-      geom.computeVertexNormals();
-      add(geom,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.48}));
-      add(new THREE.PlaneGeometry(20,60),photo(print)).position.set(-13,-3,1.67);
-      bw=67;bh=78;need=true;return;
+      }
+      chain(-13,33.6,-15,20.4,3);
+      chain(.5,35.17,cx-(f.charm==='dog'?.75:0),cy+({smile:13.55,berry:12.55,heart:10.95,lobster:10.99,dog:6.6})[f.charm],5);
+      bw=78;bh=102;need=true;return;
     }
     if(f.special==="tomato"){tomato(f,photo(round[0]),0);bw=76+36*f.th;bh=bw+2;need=true;return}
     /* гроздь: три кольца касаются друг друга внахлёст на 2 мм, чтобы печатались одной деталью */
@@ -250,7 +280,7 @@ const Frame3D=(()=>{
   let RT=null,DM=null,last=null;
   function surface(){
     const f=last;
-    if(f?.mini)return Workshop.mini(f.shape,f.charm);
+    if(f?.mini)return raster(512,110/512);
 if((!ren&&!fallback)||!f||(/bear|pig/.test(f.special)&&!(MESH[f.special]&&MESH[f.special].d)))return null;
     const N=448,sz=Math.max(bw,bh)+36,Z=80;if(fallback)return raster(N,sz/N);RT=RT||new THREE.WebGLRenderTarget(N,N);DM=DM||new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
     const sc=new THREE.Scene(),c=new THREE.OrthographicCamera(-sz/2,sz/2,sz/2,-sz/2,0,Z),hid=[],r=root.rotation.clone(),par=root.parent,col=new THREE.Color(),al=ren.getClearAlpha();ren.getClearColor(col);c.position.z=Z;root.rotation.set(0,0,0);
@@ -302,6 +332,7 @@ if((!ren&&!fallback)||!f||(/bear|pig/.test(f.special)&&!(MESH[f.special]&&MESH[f
       }
     }};
   }
-  return{init,initCPU,build,zoom,mesh,measure,surface,printProfile,canRotate:()=>!!ren,front(){rx=0;ry=0;need=true},snap(w,h,a,b){if(fallback){drawFallback();return fallback.toDataURL("image/png")}rx=a;ry=b;ren.setPixelRatio(1);draw();return ren.domElement.toDataURL("image/png")}}
+  return{init,initCPU,build,zoom,mesh,measure,surface,printProfile,canRotate:()=>!!ren,front(){rx=0;ry=0;need=true},snap(w,h,a,b){if(fallback){drawFallback();return fallback.toDataURL("image/png")}rx=a;ry=b;const ratio=ren.getPixelRatio();try{ren.setPixelRatio(1);draw();return ren.domElement.toDataURL("image/png")}finally{ren.setPixelRatio(ratio);need=true}}}
 })();
+
 
