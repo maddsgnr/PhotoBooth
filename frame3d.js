@@ -182,20 +182,38 @@ const Frame3D=(()=>{
         const {p,idx,color}=Workshop.model(key),g=new THREE.BufferGeometry();
         g.setAttribute("position",new THREE.BufferAttribute(p,3));
         g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();
+        if(["kitty2","lemon2","cray2"].includes(key)){
+          // Blend normals over adjacent faces without changing printable dimensions.
+          const n=g.attributes.normal.array,acc=new Float32Array(n.length);
+          for(let pass=0;pass<3;pass++){
+            acc.fill(0);
+            for(let t=0;t<idx.length;t+=3)for(let k=0;k<3;k++){
+              const a=3*idx[t+k],b=3*idx[t+(k+1)%3];
+              if(n[a]*n[b]+n[a+1]*n[b+1]+n[a+2]*n[b+2]<.76)continue;
+              for(let j=0;j<3;j++){acc[a+j]+=n[b+j];acc[b+j]+=n[a+j]}
+            }
+            for(let j=0;j<n.length;j++)n[j]=n[j]*5+acc[j];
+            g.normalizeNormals();
+          }
+        }
         const tones=palette.map(lin),rgb=new Float32Array(p.length);
         for(let i=0;i<color.length;i++)tones[color[i]].toArray(rgb,3*i);
         g.setAttribute("color",new THREE.BufferAttribute(rgb,3));
         const m=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.31,clearcoat:.6,clearcoatRoughness:.16,envMapIntensity:.74});
         const mesh=add(g,m);mesh.position.set(x,y,0);
+        if(["kitty2","lemon2","cray2"].includes(key)){
+          m.roughness=.36;m.clearcoat=.32;m.clearcoatRoughness=.24;m.envMapIntensity=.58;
+          mesh.receiveShadow=false;
+        }
         if(Workshop.isFlat(key)){
           m.roughness=.53;m.clearcoat=.08;
           if(f.reverseCharm){mesh.rotation.y=Math.PI;mesh.position.z=3}
         }
       };
-      const cx=["d-beret","d-sailor"].includes(f.charm)?19:16,cy=6;
+      const cx=f.charm==="d-beret2"?19:16,cy=6;
       const [px,py]=Workshop.pin(f.charm);
       shape(f.shape,[f.color],-15,-16);
-      shape(f.charm,Workshop.palette(f.charm),cx,cy);
+      shape(f.charm,Workshop.selected(f.charm,f.inks),cx,cy);
       const strip=add(new THREE.PlaneGeometry(20,60),photo(print));
       strip.position.set(-15,-16,1.73);strip.castShadow=false;
       // Purchased hardware, excluded from material estimates and STL.
@@ -214,7 +232,13 @@ const Frame3D=(()=>{
       }
       chain(-13,33.6,-15,20.4,3);
       const endX=cx+(f.reverseCharm&&Workshop.isFlat(f.charm)?-px:px);
-      chain(.5,35.17,endX,cy+py,Math.hypot(endX-.5,cy+py-35.17)>26?7:5);
+      // Stand the jump ring upright through the hole. Its lower arc crosses
+      // the plastic only inside the bore. The chain stops at the upper arc.
+      const radius=f.charm==="lemon2"?4.15:3.72;
+      const top=cy+py+2*radius;
+      ring(endX,cy+py+radius,radius,.49,1,0,1.31,1.65);
+      const count=Math.hypot(endX-.5,top-35.17)>22?6:4;
+      chain(.5,35.17,endX,top,count);
       bw=78;bh=102;need=true;return;
     }
     if(f.special==="tomato"){tomato(f,photo(round[0]),0);bw=76+36*f.th;bh=bw+2;need=true;return}

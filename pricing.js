@@ -41,7 +41,7 @@ globalThis.PreviewRates=(()=>{
      for(const k of ["kant","rim","studs","stand","lace"])if(f[k])colors.add(f[k]);
    }
    const scale=f.special==="trio"?(f.n===4&&!f.sq?.54:.72):1;
-   const swaps=tomato?Math.ceil((9*f.th+2)*scale*f.dp/t.layer):f.mini?(Workshop.isFlat(f.charm)?4*(Workshop.palette(f.charm).length-1):f.charm==="tomato"?Math.ceil(7.88/t.layer):0):(colors.size-1)*Math.ceil(.6/t.layer);
+   const swaps=tomato?Math.ceil((9*f.th+2)*scale*f.dp/t.layer):f.mini?(Workshop.isFlat(f.charm)?4*(new Set(Workshop.selected(f.charm,f.inks)).size-1):new Set(Workshop.selected(f.charm,f.inks)).size>1?Math.ceil((f.charm==="tomato"?7.88:5.7)/t.layer):0):(colors.size-1)*Math.ceil(.6/t.layer);
    const plastic=vol*step*step*t.density/1000;
    const time=plastic/t.flow+(t.prep*(f.mini||f.stand?2:1)+swaps*t.swap)/60;
    const round=x=>Math.round(x*100)/100;

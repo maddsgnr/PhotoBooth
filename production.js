@@ -2,6 +2,13 @@
 globalThis.Workshop = (() => {
   // Label, eye coordinates (mm), print colours in material order.
   const collection={
+    "d-bloom2":["Цветок",0,8.36,"F498C5"],
+    "d-citron2":["Лимон",0,12.68,"FFE06A"],
+    "d-beret2":["Такса в берете",0,4.35,"A36345 301715 582A1D"],
+    "d-love2":["Сердце",0,9.52,"D51A3C"],
+    cray2:["Лобстер",0,14.01,"CF1120"],
+    kitty2:["Hello Kitty",0,9.06,"FFFDF8 FFFDF8"],
+    lemon2:["Лимон",0,12.68,"FFE064"],
     "d-coral":["Лобстер",0,15,"FF9FB5 D20A28"],
     "d-strawberry":["Клубника",0,10.5,"C1182A 114C39"],
     "d-pinkberry":["Розовая клубника",0,10.5,"F796B5 114C39"],
@@ -17,23 +24,64 @@ globalThis.Workshop = (() => {
     lemon:["Лимон",-1,12.42,"FFE064"]
   };
   const charms=Object.fromEntries(Object.entries(collection).map(([k,v])=>[k,v[0]]));
+  // Archived variants are readable in prior orders only.
+  for(const key of ['d-pinkberry', 'd-sailor', 'd-bloom', 'd-citron', 'd-beret', 'd-love', 'cray', 'kitty', 'lemon'])Object.defineProperty(charms,key,{enumerable:false});
   const isFlat=k=>Object.hasOwn(collection,k)&&k.startsWith('d-');
   const pin=k=>collection[k].slice(1,3);
   const palette=k=>collection[k][3].split(" ").map(h=>"#"+h);
   const legacy={smile:"Смайлик",berry:"Клубника",heart:"Сердце",lobster:"Лобстер",beret:"Такса в берете",sailor:"Такса в тельняшке",dog:"Такса"};
   for(const [key,value] of Object.entries(legacy))Object.defineProperty(charms,key,{value});
-  async function printFile(key,ext){
+  const zones=k=>({
+    'd-beret2':['Шёрстка','Берет и косынка','Ухо'],
+    'd-strawberry':['Ягода','Листья'],'d-coral':['Основа','Контур'],
+    'd-sun':['Основа','Улыбка и глаза'],kitty2:['Кошечка','Бант'],tomato:['Помидор','Листья']
+  })[k]||['Подвеска'];
+  const selected=(k,custom)=>palette(k).map((hex,i)=>/^#[0-9a-f]{6}$/i.test(custom?.[i])?custom[i].toUpperCase():hex);
+  // Only for the three known entries of our own ZIP templates.
+  async function tint(data,k,custom){
+    const map=new Map(palette(k).map((v,i)=>[v.slice(1),selected(k,custom)[i].slice(1)]));
+    if([...map].every(([a,b])=>a===b))return data;
+    const d=new DataView(data.buffer),decoder=new TextDecoder(),encoder=new TextEncoder();
+    const local=[],central=[];
+    let pos=0,offset=0;
+    for(let i=0;i<3;i++){
+      if(d.getUint32(pos,true)!==0x04034b50)throw Error();
+      const n=d.getUint16(pos+26,true),path=data.slice(pos+30,pos+30+n);
+      const start=pos+30+n+d.getUint16(pos+28,true),end=start+d.getUint32(pos+18,true);
+      let bytes=data.slice(start,end);
+      if(d.getUint16(pos+8,true)===8){
+        bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+      }
+      if(decoder.decode(path)==="3D/3dmodel.model"){
+        bytes=encoder.encode(decoder.decode(bytes).replace(/([#-])([A-F0-9]{6})(?=")/g,(match,sep,hex)=>sep+(map.get(hex)||hex)));
+      }
+      let crc=-1;
+      for(const b of bytes){crc^=b;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+      const h=new Uint8Array(30),v=new DataView(h.buffer);
+      v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(12,33,true);
+      v.setUint32(14,~crc,true);v.setUint32(18,bytes.length,true);v.setUint32(22,bytes.length,true);v.setUint16(26,n,true);
+      const dir=new Uint8Array(46),w=new DataView(dir.buffer);
+      w.setUint32(0,0x02014b50,true);w.setUint16(4,20,true);dir.set(h.slice(4),6);w.setUint32(42,offset,true);
+      local.push(h,path,bytes);central.push(dir,path);
+      offset+=30+n+bytes.length;pos=end;
+    }
+    const last=new Uint8Array(22),v=new DataView(last.buffer);
+    v.setUint32(0,0x06054b50,true);v.setUint16(8,3,true);v.setUint16(10,3,true);
+    v.setUint32(12,central.reduce((a,b)=>a+b.length,0),true);v.setUint32(16,offset,true);
+    return new Uint8Array(await new Blob([...local,...central,last]).arrayBuffer());
+  }
+  async function printFile(key,ext,custom){
     if(!isFlat(key)||!["3mf","stl"].includes(ext))throw Error();
     const res=await fetch("mini/"+key+"."+ext+"?v=31");
     if(!res.ok)throw Error();
     const data=new Uint8Array(await res.arrayBuffer());
     if(ext==="3mf"?(data[0]!==80||data[1]!==75):data.length!==84+50*new DataView(data.buffer).getUint32(80,true))throw Error();
-    return data;
+    return ext==="3mf"&&custom?tint(data,key,custom):data;
   }
   // Indexed parts in mm, shared by the viewer and the production export.
   const parts=new Map(),pending=new Map();
   function part(key){
-    if(!['flat','puffy',...Object.keys(legacy),...Object.keys(charms)].includes(key))throw Error("Неизвестная модель");
+    if(!['flat','puffy',...Object.keys(legacy),...Object.keys(collection)].includes(key))throw Error("Неизвестная модель");
     if(!pending.has(key))pending.set(key,fetch('mini/'+key+'.bin?v=29').then(async response=>{
       if(!response.ok)throw Error('Модель не загрузилась');
       const buf=await response.arrayBuffer(),[v,t]=new Uint32Array(buf,0,2);
@@ -164,6 +212,6 @@ globalThis.Workshop = (() => {
     add("trailer\n<< /Size "+offsets.length+" /Root 1 0 R >>\nstartxref\n"+start+"\n%%EOF\n");
     const out=new Uint8Array(len);let at=0;for(const b of buf){out.set(b,at);at+=b.length}return out;
   }
-  return {part,model:key=>parts.get(key),palette,plate,stand,pin,isFlat,printFile,charms,facets,stl,pdf,dimensions};
+  return {part,model:key=>parts.get(key),palette,plate,stand,pin,zones,selected,isFlat,printFile,charms,facets,stl,pdf,dimensions};
 })();
 

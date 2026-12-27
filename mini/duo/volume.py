@@ -45,11 +45,21 @@ def shape(k,x,y,z):
   if x.ndim==1:return 0,1,1
   if not hasattr(shape,'distance'):
    U,V=np.broadcast_arrays(x,y)
-   m=Path(polys(lemon())[0][0]).contains_points(np.c_[U.ravel(),V.ravel()]).reshape(U.shape)
-   shape.distance=gaussian_filter((distance_transform_edt(~m)-distance_transform_edt(m))*.225,1.05).astype('f')
-  d=shape.distance
-  h=gaussian_filter(3.63+7.41*sqrt(mx(.002,1-(1+mn(d,0)/10.52)**2)),(0,4.2,4.2))
-  a=sub(bevel(d,z,h,1.47),circle(x+1,y-12.42,1.48),.43)
+   pts=np.c_[U.ravel(),V.ravel()]
+   outline=np.array(polys(lemon())[0][0])
+   inside=Path(outline).contains_points(pts)
+   dist=np.full(len(pts),np.inf)
+   for a,b in zip(outline,outline[1:]):
+    v=b-a;w=pts-a
+    t=clip((w[:,0]*v[0]+w[:,1]*v[1])/(v@v),0,1)
+    dist=mn(dist,(w[:,0]-t*v[0])**2+(w[:,1]-t*v[1])**2)
+   d=gaussian_filter(np.where(inside,-sqrt(dist),sqrt(dist)).reshape(U.shape),1.43).astype('f')
+   # Smooth continuous crown with a thin, flat metal-ring seat.
+   h=gaussian_filter(3.41+7.86*sqrt(mx(.001,1-(1+mn(d,0)/10.53)**2)),(0,7.8,7.8))
+   t=1/(1+np.exp(-(y-8.98)/1.04))
+   shape.distance=(d,3.23+(h-3.23)*(1-t))
+  d,h=shape.distance
+  a=sub(bevel(d,z,h,1.39),circle(x,y-12.68,1.58),.46)
  elif k=='tomato':
   r2=(x/12.3)**2+((y+1.68)/10.68)**2
   h=4.65+7.82*sqrt(mx(.001,1-.963*r2))-.25*cos(6*np.arctan2(x,mx(1,12-y)))**2
@@ -64,12 +74,13 @@ def shape(k,x,y,z):
  elif k=='kitty':
   d=((abs(x)/13.68)**2.4+(abs(y+2.18)/9.43)**2.4)**(1/2.4)*10-10
   ear=el(X-8.19,y-5.96,4.99,6.52,.13)
-  head=join(d,ear,1.08)
-  h=4.7+3.45*mx(0,1-(x/14)**2-((y+2.18)/10.47)**2)
-  h=mx(h,4.4+1.2*mx(0,1-(ear+4.99)**2/25))
+  head=join(d,ear,1.82)
+  h=8.15-3.45*((x/14)**2+((y+2.18)/10.47)**2)
+  h=-join(-h,-(5.62-1.18*((ear+4.99)/5)**2),1.08)
+  h=-join(-h,-4.25,.78)
   a=eye(bevel(head,z,h,2.04),x,y,z,0,9.06,2.9)
   eyes=el(X-5.89,y+3.68,1.33,1.67)
-  a=sub(a,mx(eyes,h-.56-z),.34)
+  a=sub(a,mx(eyes,h-.65-z),.52)
   nose=el(x,y+5.25,1.23,.84)
   a=join(a,mx(bevel(nose,z,h+.68,.59),h-1-z),.28)
   for yy,y2 in [(-2.66,-2.36),(-4.42,-4.88),(-5.84,-7.08)]:
@@ -81,7 +92,8 @@ def shape(k,x,y,z):
   bow=bevel(lobes,z,bh,1.64)
   bow=sub(bow,mx(circle(U-2.67,V,.83),bh-.61-z),.46)
   bow=join(bow,bevel(circle(U,V,2.04),z,9.9,1.48),.37)
-  a=join(a,bow,.36)
+  a=join(a,bow,.51)
+  a1=mx(bow-.27,h+.08-z)
  elif k=='cray':
   # domed carapace, tail segments and curved pincers
   main=el(x,y-.22,3.73,5.14)
@@ -96,27 +108,35 @@ def shape(k,x,y,z):
    a=join(a,bevel(leg,z,3.33,.68),.15)
   arm=join(el(X-4.18,y-1.23,1.31,1.84,-.83),el(X-5.78,y-2.81,1.25,1.73,-.51),.31)
   a=join(a,bevel(arm,z,4.12,1),.43)
-  claw=stack(el(X-6.64,y-6.42,2.27,3.27,-.16),el(X-7.11,y-8.73,1.56,3.02,.37),pill(X,y,6.49,10.2,4.16,13.01,.71),pill(X,y,4.85,7.24,3.34,12.32,.77),k=.67)
-  a=join(a,bevel(claw,z,3.42+2.41*mx(0,1-((X-6.64)/2.52)**2-((y-6.52)/3.83)**2),1.29),.43)
+  # Pincers on the arms only. Maintain a gap to the central bail.
+  claw=stack(el(X-7.87,y-6.57,2.71,3.37,.13),
+   el(X-9.14,y-8.98,1.42,3.37,.20),
+   pill(X,y,9.11,10.41,7.94,12.35,.97),
+   pill(X,y,7.94,12.35,6.32,13.61,.64),
+   pill(X,y,6.31,7.57,5.03,11.86,.79),k=.75)
+  claw=sub(claw,pill(X,y,6.97,9.07,6.19,11.34,.71),.37)
+  h=3.24+2.52*mx(0,1-((X-7.75)/3.12)**2-((y-6.66)/4.21)**2)
+  a=join(a,bevel(claw,z,h,1.27),.49)
   a=join(a,bevel(circle(X-1.22,y-5.75,.93),z,4.04,.84),.61)
-  ant=join(pill(X,y,.77,5.49,1.25,9.63,.65),pill(X,y,1.25,9.63,2.83,12.3,.68),.63)
+  ant=join(pill(X,y,.77,5.49,1.31,9.63,.79),pill(X,y,1.31,9.63,1.83,11.93,.84),.63)
   a=join(a,bevel(ant,z,2.82,.64),.33)
-  a=eye(a,x,y,z,0,13.36)
+  a=join(a,bevel(circle(x,y-14.01,3.4),z,3.36,.63),.45)
+  a=sub(a,circle(x,y-14.01,1.76),.42)
  return a,a1,a2
 def make(k):
  frame=k in ('flat','puffy')
  X,Y=(15,42) if frame else (21,19)
- step=.24 if frame else .225
+ step=.225 if k=="tomato" else .193
  x=np.arange(-X+.016,X,step,dtype='f');y=np.arange(-Y+.021,Y,step,dtype='f');z=np.arange(-.535,15 if not frame else 5.5,step,dtype='f')
  if frame:
   y=y[abs(y)>22.8];y[abs(y)<27.8]=np.sign(y[abs(y)<27.8])*(abs(y[abs(y)<27.8])-22.8)*5.56
  f=np.empty((len(z),len(y),len(x)),dtype='f')
  for i in range(0,len(z),6):
   f[i:i+6]=shape(k,x[None,None,:],y[None,:,None],z[i:i+6,None,None])[0]
- f=gaussian_filter(f,.49)
+ f=gaussian_filter(f,.49 if k=="tomato" else .91)
  v=vtk.vtkImageData();v.SetDimensions(len(x),len(y),len(z));v.SetSpacing(step,step,step);v.SetOrigin(x[0],y[0],z[0]);v.GetPointData().SetScalars(numpy_to_vtk(f.ravel()))
  g=vtk.vtkFlyingEdges3D();g.SetInputData(v);g.SetValue(0,0);g.ComputeNormalsOff();g.Update()
- sm=vtk.vtkWindowedSincPolyDataFilter();sm.SetInputConnection(g.GetOutputPort());sm.SetNumberOfIterations(16);sm.SetPassBand(.16);sm.NormalizeCoordinatesOn();sm.Update()
+ sm=vtk.vtkWindowedSincPolyDataFilter();sm.SetInputConnection(g.GetOutputPort());sm.SetNumberOfIterations(28);sm.SetPassBand(.092);sm.NormalizeCoordinatesOn();sm.Update()
  norm=vtk.vtkPolyDataNormals();norm.SetInputConnection(sm.GetOutputPort());norm.SplittingOff();norm.ConsistencyOn();norm.AutoOrientNormalsOn();norm.Update()
  m=norm.GetOutput();p=vtk_to_numpy(m.GetPoints().GetData()).copy();t=vtk_to_numpy(m.GetPolys().GetConnectivityArray()).reshape(-1,3)
  if frame:
@@ -130,6 +150,7 @@ def make(k):
  if not frame:
   col[m1<0]=1
   if isinstance(m2,np.ndarray):col[m2<0]=2
+ assert len(p)<65536
  f=open(k+'.mesh','wb'); f.write(np.array([len(p),len(t)],dtype='<u4').tobytes());f.write(np.round(p*750).astype('<i2').tobytes());f.write(t.astype('<u2').tobytes());f.write(col.tobytes());f.close()
  edges=np.sort(t[:,[0,1,1,2,2,0]].reshape(-1,2),axis=1);edges,cnt=np.unique(edges,axis=0,return_counts=True)
  print(k,len(p),len(t),'vol',volume,'euler',len(p)-len(edges)+len(t),'bad',sum(cnt!=2),'dup',len(p)-len(np.unique(p,axis=0)),'deg',sum(np.linalg.norm(cross,axis=1)<1e-8),p.min(0),p.max(0),flush=True)

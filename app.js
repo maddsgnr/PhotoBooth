@@ -175,7 +175,7 @@ async function send(d){const b=$("#next"),m=$("#omsg"),f=S.frame,done=t=>{m.text
     if(!no3&&["bear","pig"].includes(f.special)&&!await Frame3D.mesh(f.special))throw Error("Модель не загрузилась, попробуйте ещё раз.");
     const preview=no3?null:await frameShot();
     if(!no3)try{calc=Frame3D.measure()}catch{calc=null}
-    const{keepc,...fr}=f,data={...d,summary:$("#sum").textContent,calc:calc&&{g:calc.g,h:calc.h,w:calc.w,l:calc.l,z:calc.z},shown:0,spec:{version:31,shipping:"ozon-pvz",mini:S.mini,format:S.mini?"mini":S.f.key,size:S.mini?[20,60]:size(),slots:slots(),estimate:calc,count:shotN(),grid:grid(),frame:fr,background:S.bg,colors:S.bc,scale:S.bz}},fd=new FormData(),now=JSON.stringify(data)+S.shots.length;
+    const{keepc,...fr}=f,data={...d,summary:$("#sum").textContent,calc:calc&&{g:calc.g,h:calc.h,w:calc.w,l:calc.l,z:calc.z},shown:0,spec:{version:32,shipping:"ozon-pvz",mini:S.mini,format:S.mini?"mini":S.f.key,size:S.mini?[20,60]:size(),slots:slots(),estimate:calc,count:shotN(),grid:grid(),frame:fr,background:S.bg,colors:S.bc,scale:S.bz}},fd=new FormData(),now=JSON.stringify(data)+S.shots.length;
     if(sig!==now||!sent){sig=now;sent=crypto.randomUUID()}fd.set("data",JSON.stringify({...data,key:sent}));
     if(preview)fd.set("frame",await jpg(preview),"frame.jpg");
     const P=many(f)?trioCuts():f.special?[roundCut(0,CUT[f.special]||1)]:[render(Math.round(size()[0]*300/25.4))];for(let i=0;i<P.length;i++)fd.set("photo"+(i+1),await jpg(P[i]),`photo${i+1}.jpg`);
@@ -196,9 +196,9 @@ $("#save").onclick=async()=>{const b=$("#save"),[W,H]=size(),cv=render(1280*W/Ma
 $("#keep-x").onclick=()=>{$("#keep").hidden=true;$("#keep-img").removeAttribute("src")};
 function summary(){
   const f=S.frame;
-  if(S.mini){$("#sum").textContent="Фотобрелок · 20 × 60 мм, 4 кадра. Рамка: "+(f.shape==="flat"?"плоская":"пухлая")+", "+colName(f.color) +". "+(Workshop.isFlat(f.charm)?"Плоская двусторонняя":"Объёмная")+" подвеска · "+Workshop.charms[f.charm]+".";return}
+  if(S.mini){$("#sum").textContent="Фотобрелок · 20 × 60 мм, 4 кадра. Рамка: "+(f.shape==="flat"?"плоская":"пухлая")+", "+colName(f.color) +". "+(Workshop.isFlat(f.charm)?"Плоская двусторонняя":"Объёмная")+" подвеска · "+Workshop.charms[f.charm]+". "+Workshop.selected(f.charm,f.inks).map((c,i)=>Workshop.zones(f.charm)[i]+" — "+(FRAME_COLORS.find(a=>a[1].toUpperCase()===c)?.[0]||c)).join(", ")+".";return}
   const n=f.special?SPEC[f.special][0].toLowerCase():FRAME_SHAPES.find(x=>x[0]===f.shape)[1].toLowerCase(),c=colName(f.color);$("#sum").textContent=`${f.special?SPEC[f.special][1]:inB()?(grid()?"Фото 10×10, четыре кадра два на два":`Полоска 5×15, ${["","","два","три","четыре"][S.cnt]} кадра вертикально`):S.f.name}. Рамка: ${n}, ${c}${(!f.special||own(f))&&f.pat!=="none"?", "+`узор «${PATS[f.pat].n}», рисунок ${colName(f.pcolor)}`:""}${f.th>.7?`, толщина бортика ${Math.round(f.th*100)}%`:", бортик минимальный"}${f.dp>.35?`, глубина ${Math.round(f.dp*100)}%`:", глубина минимальная"}.${S.bg==="none"?"":` Фон: ${Paper.BG[S.bg].n.toLowerCase()}.`}${S.stickers.some(isT)?` На фото: «${S.stickers.filter(isT).map(t=>t.txt.replace(/\n/g," ")).join(", ")}».`:""}${!f.special&&f.word?` На рамке: «${f.word.trim().replace(/\n/g," ")}».`:""}${!f.special?(f.stand?" На подставке.":" На магните."):""}`}
-let cuts=[],b3=0,reverseCharm=false;async function build3(){if(no3)return;calc=null;const f=S.frame,n=++b3;let tile=null;if((!f.special||own(f))&&f.pat!=="none")try{tile=await Pattern.canvas(f.pat,f.color,f.pcolor)}catch(e){toast("Узор не загрузился, проверьте интернет")}if(f.mini){
+let cuts=[],b3=0,reverseCharm=false,inkZone=0,inksByCharm={};async function build3(){if(no3)return;calc=null;const f=S.frame,n=++b3;let tile=null;if((!f.special||own(f))&&f.pat!=="none")try{tile=await Pattern.canvas(f.pat,f.color,f.pcolor)}catch(e){toast("Узор не загрузился, проверьте интернет")}if(f.mini){
     try{await Promise.all([Workshop.part(f.shape),Workshop.part(f.charm)])}
     catch(e){if(n===b3)toast("Модель не загрузилась. Проверьте интернет и выберите ещё раз");return false}
   }
@@ -298,11 +298,14 @@ function miniPane(){
     lab("Вторая подвеска",p);
     const flat=Workshop.isFlat(f.charm);
     const list=Object.entries(Workshop.charms).filter(([key])=>Workshop.isFlat(key)===flat);
-    const select=charm=>{reverseCharm=false;choose({charm})};
+    const select=charm=>{
+      reverseCharm=false;inkZone=0;
+      choose({charm,inks:Workshop.selected(charm,inksByCharm[charm])});
+    };
     chips(p,[["flat","Плоские"],["volume","Объёмные"]],flat?"flat":"volume",v=>{
       if((v==="flat")===flat)return;
-      const link={"d-coral":"cray",cray:"d-coral","d-citron":"lemon",lemon:"d-citron"};
-      select(link[f.charm]||(flat?"cray":"d-coral"));
+      const link={"d-coral":"cray2",cray2:"d-coral","d-citron2":"lemon2",lemon2:"d-citron2"};
+      select(link[f.charm]||(flat?"cray2":"d-coral"));
     });
     if(flat&&!no3){
       const flip=mk("button","chip",p);
@@ -317,7 +320,7 @@ function miniPane(){
       icon.width=icon.height=84;icon.style.cssText="width:32px;height:32px;vertical-align:middle;margin-right:5px";
       Workshop.part(k).then(({p,color,idx})=>{
         if(!icon.isConnected)return;
-        const x=icon.getContext('2d'),pal=Workshop.palette(k);
+        const x=icon.getContext('2d'),pal=Workshop.selected(k,k===f.charm?f.inks:inksByCharm[k]);
         x.translate(42,43);x.scale(2.12,-2.12);
         for(let id=0;id<pal.length;id++){
           x.fillStyle=pal[id];
@@ -334,6 +337,26 @@ function miniPane(){
       }).catch(()=>icon.remove());
       b.prepend(icon);
     }
+    const zones=Workshop.zones(f.charm),picked=Workshop.selected(f.charm,f.inks);
+    if(inkZone>=zones.length)inkZone=0;
+    lab("Цвет подвески",p);
+    if(zones.length>1){
+      const parts=chips(p,zones.map((label,i)=>[i,label]),inkZone,i=>{inkZone=i;miniPane()});
+      parts.style.flexWrap="wrap";
+      Array.from(parts.children).forEach((btn,i)=>{
+        const dot=mk("span","");dot.style.cssText="display:inline-block;width:14px;height:14px;border:1px solid #8888;border-radius:50%;margin-right:6px;vertical-align:middle;background:"+picked[i];btn.prepend(dot);
+      });
+    }
+    const base=Workshop.palette(f.charm)[inkZone];
+    const colors=[["Исходный",base],...FRAME_COLORS.filter(a=>a[1].toUpperCase()!==base)];
+    const swatches=sw(p,colors,picked[inkZone],c=>{
+      const inks=picked.slice();inks[inkZone]=c.toUpperCase();inksByCharm[f.charm]=inks;choose({inks});
+    });
+    swatches.style.flexWrap="wrap";
+    Array.from(swatches.children).forEach((btn,i)=>{
+      btn.setAttribute("aria-label",zones[inkZone]+" · "+colors[i][0]);
+      btn.setAttribute("aria-pressed",colors[i][1].toUpperCase()===picked[inkZone]);
+    });
   });
 }
 function pane2(){if(S.mini)return miniPane();const f=S.frame,sp=f.special,o1=own(f),solid=!sp&&/beads|tube/.test(f.shape),narrow=!sp&&!solid,up=o=>{Object.assign(f,o);if(many(f))cuts=trioCuts();build3();pane2()};if(many(f))cuts=trioCuts();
@@ -376,8 +399,8 @@ async function sampleShots(){
   if(rev!==run)return;
   S.shots=shots.slice(0,shotN());S.from="upload";S.filter="none";studio(2);
 }
-function start(k){reverseCharm=false;closeCam();S.mini=k==="booth"&&location.hash==="#mini";calc=null;const f=FM[k];Object.assign(S,{f,shots:[],stickers:[],sel:-1,cur:0,filter:f.filter,paper:f.paper,land:false,step:0,trio:[0,1,2,3],bg:"none",bz:1,bc:[],ln:0,lc:"",foot:undefined,cnt:S.cnt||4,grid:!!S.grid,tune:false,win:"rect",tab:"st",frame:{booth:{plain:"",shape:"cloud",color:"#f29ab8",pat:"none",pcolor:"#fbfaf7",special:""},polaroid:{shape:"puffy",color:"#f7d768",pat:"none",pcolor:"#cf1420",special:""},photo:{shape:"scallop",color:"#fbfaf7",pat:"ging",pcolor:"#cf1420",special:""}}[k],ftab:"shape"});S.frame={...BARE,...S.frame};
- if(S.mini)Object.assign(S,{cnt:4,grid:false,paper:"#ffffff",foot:false,frame:{...BARE,mini:true,shape:"flat",color:"#f29ab8",charm:"d-coral",dp:1}});
+function start(k){inkZone=0;inksByCharm={};reverseCharm=false;closeCam();S.mini=k==="booth"&&location.hash==="#mini";calc=null;const f=FM[k];Object.assign(S,{f,shots:[],stickers:[],sel:-1,cur:0,filter:f.filter,paper:f.paper,land:false,step:0,trio:[0,1,2,3],bg:"none",bz:1,bc:[],ln:0,lc:"",foot:undefined,cnt:S.cnt||4,grid:!!S.grid,tune:false,win:"rect",tab:"st",frame:{booth:{plain:"",shape:"cloud",color:"#f29ab8",pat:"none",pcolor:"#fbfaf7",special:""},polaroid:{shape:"puffy",color:"#f7d768",pat:"none",pcolor:"#cf1420",special:""},photo:{shape:"scallop",color:"#fbfaf7",pat:"ging",pcolor:"#cf1420",special:""}}[k],ftab:"shape"});S.frame={...BARE,...S.frame};
+ if(S.mini)Object.assign(S,{cnt:4,grid:false,paper:"#ffffff",foot:false,frame:{...BARE,mini:true,shape:"flat",color:"#f29ab8",charm:"d-coral",inks:Workshop.palette("d-coral"),dp:1}});
  document.documentElement.classList.add("app");document.body.classList.remove("st");document.body.dataset.f=k;$("#home").hidden=true;$("#app").hidden=false;$("#scene").hidden=false;$("#studio").hidden=true;document.title=S.mini?"Фотобрелок":{booth:"Полоска из фотобудки",polaroid:"Полароид",photo:"Фото 10×15"}[k];if(SAMPLE)return sampleShots();SC[k]()}
 function route(){$("#keep").hidden=true;const k=location.hash.slice(1);if(k==="mini")return start("booth");if(FM[k])return start(k);run++;closeCam();S.step=0;document.documentElement.classList.remove("app");$("#app").hidden=true;$("#home").hidden=false;document.title="Photo Booth, фотобудка с рамкой";$("#film").innerHTML=""}
 $("#back").onclick=e=>{e.preventDefault();history.pushState(null,"",location.pathname+location.search);route();scrollTo(0,0)};
