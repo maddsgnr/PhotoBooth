@@ -29,13 +29,19 @@
   <section id="studio" hidden>
     <div class="view" id="view"><canvas id="ed"></canvas><div id="v3" hidden></div><div class="zoom" id="zoom"><button aria-label="Крупнее">+</button><button aria-label="Мельче">−</button></div><p class="tip" id="tip"></p></div>
     <div class="panel"><nav class="tabs" id="tabs"></nav><div id="pane"></div>
-      <form id="order" hidden autocomplete="on"><h2>Куда отправить</h2><p id="sum"></p>
-        <label>Имя<input id="o-name" name="name" autocomplete="name"></label><label>Телефон<input id="o-tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="+998"></label>
-        <label>Город и адрес<input id="o-adr" name="address" autocomplete="street-address"></label><label>Комментарий<input id="o-com" name="comment"></label><p id="omsg" role="status"></p></form>
+      <form id="order" novalidate hidden autocomplete="on"><h2>Куда отправить</h2><p id="sum"></p>
+        <p>Доставка по России. Стоимость и срок уточним при подтверждении заказа.</p>
+<label>Имя и фамилия получателя<input id="o-name" name="name" autocomplete="name" required></label>
+<label>Телефон<input id="o-tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" required></label>
+<label>Регион (необязательно)<input name="region" autocomplete="address-level1" placeholder="Приморский край"></label>
+<label>Город или населённый пункт<input name="city" autocomplete="address-level2" placeholder="Уссурийск" required></label>
+<label>Улица, дом, квартира или адрес пункта выдачи<input id="o-adr" name="address" autocomplete="street-address" required></label>
+<label>Индекс (необязательно)<input name="postal" inputmode="numeric" autocomplete="postal-code" placeholder="6 цифр"></label>
+<label>Комментарий<input id="o-com" name="comment" placeholder="Например, служба доставки"></label><p id="omsg" role="status"></p></form>
       <div id="price" aria-live="polite" hidden><b id="p-sum"></b><span id="p-note"></span></div>
       <div class="foot"><button class="btn ghost" id="prev">Переснять</button><button class="btn ghost" id="save">Сохранить</button><button class="btn" id="next">Дальше</button></div></div>
   </section>
 </div>
 <input type="file" id="file" accept="image/*" multiple hidden><video id="vid" playsinline muted></video><div id="keep" role="dialog" aria-label="Сохранить фото" hidden><p>Удерживайте фото пальцем и выберите «Сохранить»</p><img id="keep-img" alt="Ваше фото"><button class="btn light" id="keep-x">Закрыть</button></div><div id="toast" role="status"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="frame3d.js?v=23"></script><script src="paper.js?v=23"></script><script src="app.js?v=23"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="frame3d.js?v=23"></script><script src="paper.js?v=23"></script><script src="delivery.js?v=26"></script><script src="app.js?v=26"></script>
 </body></html>

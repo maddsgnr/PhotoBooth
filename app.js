@@ -158,7 +158,13 @@ async function studio(step){$("#pane").scrollTop=0;closeCam();S.step=step;docume
   if(step===1){pane1();requestAnimationFrame(drawEd);await Promise.all(Object.keys(ST_NAME).map(async k=>{if(!stImg[k])try{stImg[k]=await img(`st/${k}.webp`)}catch(e){}}));if(S.step===1)drawEd()}
   else{S.sel=-1;if(!ready3&&!no3)try{Frame3D.init($("#v3"));ready3=true}catch(e){console.error(e);no3=true}if(no3){toast("Рамку в объёме этот браузер не показывает, заказ всё равно сработает");$("#v3").hidden=true;$("#ed").hidden=false;$("#view").classList.remove("three");requestAnimationFrame(drawEd)}else build3();if(step===2)pane2();else summary();if(!no3)Frame3D.zoom(0);tip(step===2&&!no3?"Рамку можно крутить и приближать":"")}}
 const tip=t=>{$("#tip").innerHTML=t?`<span>${t}</span>`:""};
-$("#next").onclick=()=>{if(S.step<3)return studio(S.step+1);const n=$("#o-name").value.trim(),t=$("#o-tel").value.replace(/\D/g,""),a=$("#o-adr").value.trim(),bad=!n?["#o-name","Напишите имя"]:t.length<9?["#o-tel","Проверьте телефон"]:!a?["#o-adr","Напишите город и адрес"]:null;if(bad){$("#omsg").textContent=bad[1];toast(bad[1]);$(bad[0]).focus();return}send({name:n,phone:$("#o-tel").value.trim(),address:a,comment:$("#o-com").value.trim()})};
+$("#next").onclick=()=>{
+  if(S.step<3)return studio(S.step+1);
+  const result=ruDelivery($("#order"));
+  $("#omsg").textContent=result.error||"";
+  if(result.error){toast(result.error);result.field.focus();return}
+  send(result.data);
+};
 /* заказ: картинка рамки и фото для печати 300 точек на дюйм уходят в закрытое хранилище */
 const API="https://fvkzlovyguouabrdlgpu.supabase.co/functions/v1/api/order",jpg=c=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error("blob")),"image/jpeg",.95));let sent="",sig="";
 async function frameShot(){await build3();const im=await img(Frame3D.snap(1000,1000,-.06,.24)),c=mk("canvas");c.width=c.height=1000;const x=c.getContext("2d");x.fillStyle="#ead9bd";x.fillRect(0,0,1000,1000);x.drawImage(im,0,0,1000,1000);return c}
